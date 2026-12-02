@@ -606,6 +606,56 @@ function renderKPIs() {
   `;
 }
 
+// KPI-Kacheln für dashboard_mode=generic. Rechnet mit denselben Kategorien
+// und Vorzeichen wie renderGuVGeneric(), damit Kachel und Tabellenzeile
+// (EBITDA, EBT, YTD-Spalte) immer dieselbe Zahl zeigen.
+function renderKPIsGeneric() {
+  const el = document.getElementById('kpiGrid');
+  if (!el) return;
+  const catsOf = cats => POSITIONS_META.filter(p => cats.includes(p.category)
+    || (cats.includes('opex') && !KPI_KNOWN_CATS.includes(p.category)));
+  const signed = (row, cats) => catsOf(cats).reduce(
+    (acc, p) => acc + (p.sign === 'debit' ? -1 : 1) * (getVal(row, p.id) || 0), 0);
+  const ebitdaCats = ['revenue','inventory_change','own_work_capitalized','other_income',
+                      'ilv_revenue','cogs','personnel','ilv_expense','opex'];
+  const ebtCats = [...ebitdaCats, 'depreciation', 'financial'];
+
+  const a = getAnnualEffective(activeYear);
+  const pa = getAnnual(prevYear(activeYear));
+  const rev = signed(a, ['revenue']);
+  const ebitda = signed(a, ebitdaCats);
+  const ebt = signed(a, ebtCats);
+  const pers = -signed(a, ['personnel']);
+
+  const istMonths = Object.keys(DATA.months[activeYear] || {})
+    .filter(m => showForecast || !getRow(activeYear, m)._is_forecast).sort();
+  const span = istMonths.length
+    ? `${MONTH_SHORT[+istMonths[0] - 1]}–${MONTH_SHORT[+istMonths[istMonths.length - 1] - 1]} ${activeYear}`
+    : '';
+  const fK = v => (v ? (v < 0 ? '−' : '') + Math.abs(v / 1000)
+    .toLocaleString('de-DE', {maximumFractionDigits: 0}) + ' T€' : '–');
+  const col = v => `style="color:${v >= 0 ? 'var(--green)' : 'var(--red)'}"`;
+  const pct = v => v.toLocaleString('de-DE', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const vj = (c, p) => {
+    if (!p) return '';
+    const d = (c - p) / Math.abs(p) * 100;
+    return isFinite(d) ? ` · ${d > 0 ? '+' : ''}${pct(d)} % ggü. VJ` : '';
+  };
+  const marge = v => (rev ? `${pct(v / rev * 100)} % vom Umsatz` : '');
+  const card = (label, value, sub, style = '') =>
+    `<div class="kpi-card"><div class="label">${label}</div>`
+    + `<div class="value" ${style}>${value}</div><div class="sub">${sub}</div></div>`;
+
+  el.innerHTML =
+      card('Umsatzerlöse (YTD)', fK(rev), span + vj(rev, signed(pa, ['revenue'])))
+    + card('EBITDA (YTD)', fK(ebitda), marge(ebitda), col(ebitda))
+    + card('EBT (YTD)', fK(ebt), marge(ebt), col(ebt))
+    + card('Personalkosten (YTD)', fK(pers), marge(pers));
+}
+const KPI_KNOWN_CATS = ['revenue','inventory_change','own_work_capitalized','other_income',
+  'ilv_revenue','cogs','personnel','ilv_expense','opex','depreciation','financial'];
+const MONTH_SHORT = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+
 // ─── GuV Table ─────────────────────────────────────────────────────
 function renderGuV() {
   const months = getMonths(activeYear);
@@ -2086,9 +2136,11 @@ function renderAll() {
   // Generic-Mode: eigene data-driven Renderer für beide Sichten. Der Legacy-
   // renderGuV() bleibt ausschließlich für Mandanten mit dashboard_mode=ukv_legacy.
   if (DASHBOARD_MODE === "generic") {
+    renderKPIsGeneric();
     if (showUKV && UKV_AVAILABLE) renderGuVGenericUKV();
     else renderGuVGeneric();
   } else {
+    renderKPIs();
     renderGuV();
   }
   renderCF();
