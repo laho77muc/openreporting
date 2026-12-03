@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Financial Reporting – Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root {
+    --navy: #0b2545;
+    --orange: #fc5424;
+    --bg: #f7f8fa;
+    --card: #fff;
+    --border: #d8dde3;
+    --text: #1a2332;
+    --text-muted: #6c7689;
+    --green: #15803d;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .header {
+    background: var(--navy);
+    color: #fff;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .header a { color: #fff; text-decoration: none; font-size: 13px; opacity: 0.8; }
+  .header a:hover { opacity: 1; text-decoration: underline; }
+  .container { max-width: 900px; margin: 24px auto; padding: 0 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 18px; }
+  .card .sub { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
+  tr:last-child td { border-bottom: none; }
+  select {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #fff;
+    font-size: 14px;
+    min-width: 240px;
+  }
+  select:focus { outline: 2px solid var(--orange); outline-offset: -1px; border-color: var(--orange); }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #eef2f7;
+    color: var(--text-muted);
+    margin-left: 6px;
+  }
+  button.primary {
+    background: var(--orange);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button.primary:hover { background: #d9431a; }
+  button.primary:disabled { background: #bbb; cursor: not-allowed; }
+  button.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-right: 8px;
+  }
+  button.secondary:hover { background: #f0f2f5; }
+  .actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  /* Sticky Save-Footer: macht klar, dass der Save-Knopf alle Karten betrifft
+     (Cost-Center + UKV-Sachkosten + Bucket-Bezeichnungen). Erst sichtbar, wenn
+     das initiale Laden durch ist (siehe renderMappingTable → display:flex). */
+  .save-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    padding: 12px 20px;
+    display: none;
+    z-index: 100;
+  }
+  .save-footer .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+  .save-footer .footer-hint {
+    flex: 1;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  /* Bei sehr schmalen Viewports wraps der Hint-Text und macht den Footer hoch
+     genug, um Inhalt zu verdecken. Dann lieber den Hint wegblenden — die zwei
+     Buttons sind selbst-erklärend genug. */
+  @media (max-width: 700px) {
+    .save-footer .footer-hint { display: none; }
+  }
+  body.has-footer { padding-bottom: 90px; }
+  .status { font-size: 13px; }
+  .status.ok { color: var(--green); }
+  .status.err { color: var(--red); }
+  .status.info { color: var(--text-muted); }
+  .mapping-summary {
+    background: #eef4ff;
+    border-left: 4px solid var(--navy);
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-top: 12px;
+    border-radius: 4px;
+  }
+  .mapping-summary .bucket-line { margin: 4px 0; }
+  .mapping-summary code {
+    background: #fff;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .label-input {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 14px;
+    width: 100%;
+  }
+  .split-input {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 14px;
+    width: 90px;
+    text-align: right;
+  }
+  .split-input:focus { outline: 2px solid var(--orange); outline-offset: -1px; border-color: var(--orange); }
+  .split-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .split-row label { flex: 1; font-weight: 500; }
+  .split-row .bucket-code { color: var(--text-muted); font-size: 12px; font-family: monospace; margin-right: 8px; }
+  .split-sum {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .split-sum.ok  { background: #ecfdf5; color: var(--green); border: 1px solid #a7f3d0; }
+  .split-sum.err { background: #fef2f2; color: var(--red);   border: 1px solid #fecaca; }
+  .susa-drop {
+    border: 2px dashed var(--border);
+    border-radius: 6px;
+    padding: 24px;
+    text-align: center;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .susa-drop.over { border-color: var(--orange); background: #fff7f4; color: var(--text); }
+  .susa-drop input[type=file] { display: none; }
+  .susa-drop strong { color: var(--text); }
+  .susa-list {
+    margin-top: 16px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .susa-list table { font-size: 13px; }
+  .susa-list td.size { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .susa-list td.mtime { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+  .susa-list td.actions { text-align: right; width: 80px; }
+  .susa-list button.del {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .susa-list button.del:hover { background: #fef2f2; border-color: var(--red); }
+  .susa-results {
+    margin-top: 12px;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+  }
+  .susa-results li { padding: 4px 8px; margin-bottom: 2px; border-radius: 3px; }
+  .susa-results li.ok      { background: #ecfdf5; color: var(--green); }
+  .susa-results li.replaced{ background: #fff7ed; color: #92400e; }
+  .susa-results li.error   { background: #fef2f2; color: var(--red); }
+  .susa-results li.warn    { background: #fffbeb; color: #b45309; }
+  .susa-results li code    { background: rgba(0,0,0,0.05); padding: 0 4px; border-radius: 2px; font-size: 12px; }
+  .susa-period-badge {
+    display: inline-block;
+    background: #eef2f7;
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .susa-period-badge.pf { background: #fef3c7; color: #92400e; }
+  /* Build-Status-Banner unter dem Header. Zeigt, ob der Pipeline-Worker
+     gerade läuft / wann der letzte Build OK war / ob er fehlschlug. */
+  .build-banner {
+    margin: 0 20px 16px;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--border);
+    background: #f9fafb;
+  }
+  .build-banner.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+  .build-banner.running { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .build-banner.error { background: #fef2f2; border-color: #fecaca; color: var(--red); }
+  .build-banner.unknown { background: #f3f4f6; color: var(--text-muted); }
+  .build-banner .label { flex: 1; }
+  .build-banner button {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: currentColor;
+    border-radius: 3px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    margin: 0;
+  }
+  .build-banner button:hover { background: rgba(0,0,0,0.05); }
+  .build-banner button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .build-banner .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Financial Reporting – Admin</h1>
+  <a href="../">← zurück zum Dashboard</a>
+</div>
+
+<div class="build-banner unknown" id="buildBanner">
+  <span class="label" id="buildBannerLabel">Lade Build-Status…</span>
+  <button id="rebuildBtn" type="button">⟳ Rebuild jetzt</button>
+</div>
+
+<div class="container">
+
+  <div class="card" id="tenantInfoCard" style="display:none;">
+    <h2 id="tenantInfoTitle">Tenant</h2>
+    <div class="sub">Aktive Konfiguration aus <code>tenant.json</code>. Nur-Lesen — Änderungen laufen bis auf Weiteres über die einzelnen Panels unten.</div>
+    <div id="tenantInfoBody" style="font-size:13px; line-height:1.6;"></div>
+  </div>
+
+  <div class="card">
+    <h2>Kostenstellen</h2>
+    <div class="sub">
+      Single-Source-of-Truth für Abteilungen/Kostenstellen. Wird von der Personal-Pipeline
+      (<code>staff.json</code>-Allocations) und vom UKV-Mapping unten referenziert.
+      IDs (2–4 Zeichen, Großbuchstaben) bleiben nach Anlage stabil — sie tauchen in
+      <code>staff.json</code> als Allocation-Keys auf. Löschen nur, wenn weder Personal noch
+      Mapping darauf verweisen, sonst schlägt die nächste Pipeline-Validierung Alarm.
+    </div>
+    <table id="costCentersTable">
+      <thead>
+        <tr>
+          <th style="width:120px">ID</th>
+          <th>Bezeichnung</th>
+          <th style="width:60px"></th>
+        </tr>
+      </thead>
+      <tbody id="costCentersBody"></tbody>
+    </table>
+    <div class="actions" style="margin-top:8px">
+      <button class="secondary" id="addCostCenterBtn" type="button">+ Kostenstelle hinzufügen</button>
+      <span class="status info" id="costCentersHint"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Kostenstellen-Mapping</h2>
+    <div class="sub">
+      Ordnet jede Kostenstelle (siehe oben) einem UKV-Funktionsbereich
+      (Bucket) im Financial-Reporting-Dashboard zu. Änderungen wirken nach dem nächsten
+      Pipeline-Lauf.
+    </div>
+    <div id="loadingState" class="status info">Lade Kostenstellen aus tenant.json…</div>
+    <table id="mappingTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>Kostenstelle</th>
+          <th>Beschreibung</th>
+          <th>UKV-Bucket</th>
+        </tr>
+      </thead>
+      <tbody id="mappingBody"></tbody>
+    </table>
+    <div id="mappingSummary" class="mapping-summary" style="display:none;"></div>
+  </div>
+
+  <div class="card">
+    <h2>UKV-Sachkosten-Zuordnung</h2>
+    <div class="sub">
+      Ordnet jede GuV-Sachkosten-Position aus der SuSa einem UKV-Funktionsbereich zu.
+      <strong>Material</strong> ist seit #2.2 nach Geschäftsprozess getrennt:
+      <code>5100 → Prototyping/R&amp;D</code> und der Rest <code>→ Serie</code>.
+      Beide tauchen als eigene Positionen auf — Default: Prototyping zu PRD, Serie zu COGS.
+    </div>
+    <table id="ukvPositionsTable">
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>UKV-Bucket</th>
+        </tr>
+      </thead>
+      <tbody id="ukvPositionsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>UKV-Buckets</h2>
+    <div class="sub">
+      Funktionsbereiche des Umsatzkostenverfahrens. Jeder Bucket erscheint im
+      Dashboard als eigene UKV-Section (<code>{id} – {Label}</code>) und als Target
+      in den Mapping-Tabellen oben. <strong>Art</strong> steuert, in welcher Haupt-Rubrik
+      der Bucket aufsummiert wird:
+      <code>cogs</code>&nbsp;=&nbsp;variable Herstellkosten,
+      <code>gad</code>&nbsp;=&nbsp;Verwaltung,
+      <code>sal</code>&nbsp;=&nbsp;Vertrieb/Marketing,
+      <code>ops</code>&nbsp;=&nbsp;Operations-Fix,
+      <code>dev</code>&nbsp;=&nbsp;F&amp;E / Engineering.
+      <strong>ID</strong> (z.&nbsp;B. <code>pexCOGS</code>) bleibt nach Anlage stabil — sie wird
+      aus Mappings referenziert.
+    </div>
+    <table id="bucketsTable">
+      <thead>
+        <tr>
+          <th style="width:140px">ID</th>
+          <th>Bezeichnung</th>
+          <th style="width:110px">Art</th>
+          <th style="width:60px"></th>
+        </tr>
+      </thead>
+      <tbody id="bucketsBody"></tbody>
+    </table>
+    <div class="actions" style="margin-top:8px">
+      <button class="secondary" id="addBucketBtn" type="button">+ Bucket hinzufügen</button>
+      <span class="status info" id="bucketsHint"></span>
+    </div>
+  </div>
+
+  <div class="card" id="entitiesCard" style="display:none;">
+    <h2>Entities</h2>
+    <div class="sub">
+      Operative Tochtergesellschaften des Tenants. <strong>ID ist unveränderlich</strong>
+      (bestimmt Pfade unter <code>data/guv/&lt;ID&gt;/</code>, <code>susa/&lt;ID&gt;/</code>
+      usw.). Anlegen und Löschen von Entities läuft außerhalb des Admin-UIs über
+      <code>tenant.json</code> — Admin ändert nur <em>Name</em>, <em>Rolle</em> und
+      <em>Parent</em>. Rolle <code>holding</code> ist üblicherweise der
+      Konsolidierungs-Root; <code>parent_id</code> darf nur auf eine andere existierende
+      Entity-ID zeigen.
+    </div>
+    <table style="margin-top:10px">
+      <thead>
+        <tr>
+          <th style="width:90px">ID</th>
+          <th>Name</th>
+          <th style="width:130px">Rolle</th>
+          <th style="width:110px">Parent</th>
+        </tr>
+      </thead>
+      <tbody id="entitiesBody"></tbody>
+    </table>
+    <div class="status info" id="entitiesHint" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="ilvRulesCard" style="display:none;">
+    <h2>ILV-Regeln</h2>
+    <div class="sub">
+      Interne Leistungsverrechnung zwischen Entities. Regelstruktur ist typ-
+      abhängig und selten änderungsbedürftig — daher hier read-only. Edits
+      laufen direkt über <code>tenant.json.ilv_rules</code>; der nächste
+      Pipeline-Lauf wendet sie an (siehe <code>pipeline/multi_entity_hooks.py</code>).
+    </div>
+    <table style="margin-top:10px">
+      <thead>
+        <tr>
+          <th style="width:180px">ID</th>
+          <th style="width:170px">Typ</th>
+          <th style="width:70px">Holder</th>
+          <th>Empfänger</th>
+          <th style="width:110px">Basis-Driver</th>
+          <th style="width:110px;text-align:right">Parameter</th>
+        </tr>
+      </thead>
+      <tbody id="ilvRulesBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="revenueTypesCard" style="display:none;">
+    <h2>Umsatzarten</h2>
+    <div class="sub">
+      Tenant-spezifische Umsatz-Taxonomie für Aufteilung im Dashboard.
+      Aktuell read-only — Pflege über <code>tenant.json.revenue_types</code>.
+    </div>
+    <table style="margin-top:10px">
+      <thead>
+        <tr>
+          <th style="width:180px">ID</th>
+          <th>Label</th>
+          <th>Konten</th>
+        </tr>
+      </thead>
+      <tbody id="revenueTypesBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="featuresCard" style="display:none;">
+    <h2>Feature-Flags</h2>
+    <div class="sub">
+      Schaltet optionale Dashboard-Sektionen und Pipeline-Stufen für diesen
+      Tenant ein/aus. Schlüssel stammen aus <code>tenant.json.features</code> —
+      unbekannte Keys werden beim Merge verworfen (Schema-Drift-Schutz).
+      Nach dem Speichern greift der Override beim nächsten Pipeline-Lauf.
+    </div>
+    <div id="featuresBody" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>GKV ↔ UKV Konsistenz</h2>
+    <div class="sub">
+      Prüft live mit dem aktuell editierten Mapping, ob die UKV-Σ-Aufwendungen pro Periode
+      den GKV-Σ-Aufwendungen entsprechen. Δ &gt; 1 € deutet auf eine Position oder
+      Personal-KSt hin, die im aktiven Mapping fehlt — sie verschwände aus den UKV-Sections,
+      während sie in der GKV korrekt erscheint. Toleranz 1 € filtert Float-Rounding
+      (Cent-Drifts in Personal-Aggregationen).
+      Datenstand = letzter Pipeline-Lauf (<code>python pipeline/build_dashboard.py</code>).
+    </div>
+    <div id="validationEntityWrap" style="margin:10px 0;display:none">
+      <label for="validationEntity" style="font-weight:600;margin-right:6px">Quell-Entity:</label>
+      <select id="validationEntity"></select>
+    </div>
+    <div id="consistencyStatus" class="status info">Lade Validation-Snapshot…</div>
+    <div id="consistencyDetails"></div>
+  </div>
+
+  <div class="card">
+    <h2>SuSa-Upload</h2>
+    <div class="sub">
+      Lädt Summen- und Saldenlisten (CSV) vom Steuerberater in den Reporting-Tenant.
+      Die Pipeline (<code>python pipeline/run.py</code>) zieht sie beim nächsten Lauf
+      automatisch in den lokalen <code>susa/</code>-Ordner und verarbeitet sie.
+      Erlaubte Dateinamen: <code>SUSA_&lt;KdNr&gt;_&lt;MdtNr&gt;_&lt;YYYYMMDD&gt;_&lt;Monat&gt;(_pf)?.csv</code>
+      (z.&nbsp;B. <code>SUSA_123456_7890_20260101_3.csv</code>; <code>_pf</code> für Proforma/Forecast).
+    </div>
+    <div id="susaEntityPicker" style="display:none;margin-bottom:12px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px">
+        <span>Entity:</span>
+        <select id="susaEntitySelect"></select>
+        <span class="sub" style="font-size:12px">Uploads landen unter <code>susa/&lt;Entity&gt;/</code>.</span>
+      </label>
+    </div>
+    <label class="susa-drop" id="susaDrop">
+      <input type="file" id="susaFileInput" multiple accept=".csv">
+      <div><strong>Dateien wählen</strong> oder hierher ziehen</div>
+      <div style="font-size:12px;margin-top:4px">mehrere CSVs gleichzeitig OK</div>
+    </label>
+    <label class="susa-drop" id="susaAutDrop" style="display:none;border-color:var(--orange);background:#fffbf6">
+      <input type="file" id="susaAutFileInput" multiple accept=".xlsx,.xls">
+      <div><strong>AT-Saldenliste (Excel) hochladen</strong> oder hierher ziehen</div>
+      <div style="font-size:12px;margin-top:4px">
+        Excel-Export aus österreichischer FIBU (<code>Saldenliste MMYYYY.xlsx</code>).
+        Wird via SKR03-Mapping serverseitig in DATEV-CSV konvertiert.
+      </div>
+    </label>
+    <ul id="susaResults" class="susa-results"></ul>
+    <div id="susaCoverage" class="mapping-summary" style="display:none;"></div>
+    <div class="susa-list">
+      <div id="susaListLoading" class="status info">Lade Datei-Liste…</div>
+      <table id="susaListTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>Datei</th>
+            <th style="text-align:right">Größe</th>
+            <th>Hochgeladen</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="susaListBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="save-footer" id="saveFooter">
+  <div class="footer-inner">
+    <button class="primary" id="saveBtn">Speichern</button>
+    <button class="secondary" id="resetBtn">Defaults wiederherstellen</button>
+    <span class="footer-hint">
+      Speichert alle Mapping-Änderungen gemeinsam: Kostenstellen, UKV-Sachkosten und Bucket-Bezeichnungen.
+    </span>
+    <span class="status" id="saveStatus"></span>
+  </div>
+</div>
+
+<script>
+// ── Tenant-Struktur ──
+// Ohne tenant.json: eingebaute Defaults (UKV mit Kostenstellen-Buckets).
+// `bootstrapTenant()` lädt `../tenant.json` und überschreibt BUCKET_KEYS /
+// DEFAULT_MAPPING / DEFAULT_LABELS / UKV_POSITIONS_* aus den Feldern des
+// Mandanten. Schlägt das fehl (lokale Ansicht ohne Storage-Backend), bleiben
+// die eingebauten Defaults stehen.
+let TENANT_DATA = null;
+let BUCKET_KEYS = ["pexCOGS", "pexGAD", "pexSAL", "pexOps", "pexDev"];
+let DEFAULT_MAPPING = {
+  "PRD": "pexCOGS",
+  "ADM": "pexGAD",
+  "SAL": "pexSAL",
+  "OPS": "pexOps",
+  "RND": "pexDev",
+  "ENG": "pexDev",
+};
+let DEFAULT_LABELS = {
+  "pexCOGS":    "Variable Herstellung",
+  "pexGAD":     "Allgemeine Verwaltung",
+  "pexSAL":     "Go-To-Market",
+  "pexOps":  "Operations Fixkosten",
+  "pexDev": "Product & Engineering",
+};
+
+// ── UKV-Sachkosten ──
+// Reihenfolge bestimmt UI-Reihenfolge. Kommt aus tenant.ukv_buckets.position_mapping
+// in guv_positions-Reihenfolge (siehe bootstrapTenant).
+let UKV_POSITIONS_ORDER = [
+  "materialPrototyping",
+  "materialSerie",
+  "fremdleistungen",
+  "raumkosten",
+  "werbekosten",
+  "reisekosten",
+  "itLizenzen",
+  "beratungskosten",
+  "buchfuehrungskosten",
+  "sonstigeAufwand",
+];
+let UKV_POSITION_LABELS = {
+  "materialPrototyping": "Material – Prototyping/R&D",
+  "materialSerie":       "Material – Serie",
+  "fremdleistungen":     "Fremdleistungen",
+  "raumkosten":          "Raumkosten",
+  "werbekosten":         "Werbekosten",
+  "reisekosten":         "Reisekosten",
+  "itLizenzen":          "IT & Lizenzen",
+  "beratungskosten":     "Beratungskosten",
+  "buchfuehrungskosten": "Buchführung & JA",
+  "sonstigeAufwand":     "Sonstige betr. Aufwand",
+};
+let DEFAULT_UKV_POSITIONS = {
+  "materialPrototyping": "pexDev",
+  "materialSerie":       "pexCOGS",
+  "fremdleistungen":     "pexDev",
+  "raumkosten":          "pexGAD",
+  "werbekosten":         "pexSAL",
+  "reisekosten":         "pexSAL",
+  "itLizenzen":          "pexDev",
+  "beratungskosten":     "pexGAD",
+  "buchfuehrungskosten": "pexGAD",
+  "sonstigeAufwand":     "pexGAD",
+};
+
+// ── Tenant-Bootstrap ───────────────────────────────────────────────────
+// Versucht `../tenant.json` relativ zum Admin-Path zu laden (Storage-Backend
+// served `/reporting/tenant.json`). Bei Erfolg: BUCKET_KEYS und alle davon
+// abhängigen Maps aus tenant.json herleiten; sonst schweigt fallback-stark.
+async function fetchTenantJson() {
+  const candidates = ["../tenant.json", "./tenant.json"];
+  for (const url of candidates) {
+    try {
+      const r = await fetch(url, { cache: "no-cache" });
+      if (r.ok) return await r.json();
+    } catch (_) {/* weiter probieren */}
+  }
+  return null;
+}
+
+function applyTenantToConstants(tenant) {
+  if (!tenant) return;
+  TENANT_DATA = tenant;
+
+  const buckets = (tenant.ukv_buckets && tenant.ukv_buckets.buckets) || [];
+  if (buckets.length) {
+    BUCKET_KEYS = buckets.map(b => b.id);
+    DEFAULT_LABELS = {};
+    for (const b of buckets) DEFAULT_LABELS[b.id] = b.label || b.id;
+  }
+
+  const cc = (tenant.ukv_buckets && tenant.ukv_buckets.cost_center_mapping) || null;
+  if (cc) DEFAULT_MAPPING = Object.assign({}, cc);
+
+  // UKV-Positionen: Reihenfolge aus guv_positions (wie im Dashboard), labels
+  // aus guv_positions[].name, defaults aus position_mapping.
+  const posMap = (tenant.ukv_buckets && tenant.ukv_buckets.position_mapping) || null;
+  const guvPositions = tenant.guv_positions || [];
+  if (posMap && guvPositions.length) {
+    UKV_POSITIONS_ORDER = guvPositions.filter(p => p.id in posMap).map(p => p.id);
+    UKV_POSITION_LABELS = {};
+    for (const p of guvPositions) {
+      if (p.id in posMap) UKV_POSITION_LABELS[p.id] = p.name;
+    }
+    DEFAULT_UKV_POSITIONS = Object.assign({}, posMap);
+  }
+}
+
+function renderTenantInfoCard() {
+  if (!TENANT_DATA) return;
+  const t = TENANT_DATA;
+  const card = document.getElementById("tenantInfoCard");
+  const title = document.getElementById("tenantInfoTitle");
+  const body = document.getElementById("tenantInfoBody");
+  title.textContent = `Tenant: ${t.company_name || t.tenant_id || "?"}`;
+  const entities = (t.entities || []).map(e =>
+    `<code>${e.id}</code> ${e.name || ""}${e.role ? ` <span class="badge">${e.role}</span>` : ""}`
+  ).join(" · ") || "—";
+  const featureBadges = Object.entries(t.features || {})
+    .map(([k, v]) =>
+      `<span class="badge" style="background:${v ? "#dcfce7" : "#f3f4f6"};color:${v ? "#166534" : "#9ca3af"}">${k}${v ? "" : " ✕"}</span>`
+    ).join(" ");
+  body.innerHTML = `
+    <div><strong>Tenant-ID:</strong> <code>${t.tenant_id || "?"}</code> &nbsp;
+         <strong>Kontenplan:</strong> ${t.chart_of_accounts || "?"} &nbsp;
+         <strong>Währung:</strong> ${t.currency || "?"} &nbsp;
+         <strong>Locale:</strong> ${t.locale || "?"}</div>
+    <div style="margin-top:6px"><strong>Entities:</strong> ${entities}</div>
+    <div style="margin-top:6px"><strong>Features:</strong> ${featureBadges || "—"}</div>
+  `;
+  card.style.display = "";
+}
+
+// ── State ──
+// Kostenstellen + UKV-Buckets — single source of truth, direkt aus tenant.json
+// bzw. aus reporting_overrides.{cost_centers, ukv_buckets.buckets} (Admin-Edit
+// überlagert tenant.json beim nächsten Worker-Lauf via pipeline.tenant_config.
+// _apply_overrides).
+let currentCostCenters = [];    // [{id: "OPS", label: "Operations"}, …]
+let currentBuckets = [];         // [{id: "pexCOGS", label: "Variable Herstellung", kind: "cogs"}, …]
+let staffDepartments = {};       // { "OPS": "Operations", … } — derived view
+let currentMapping = {};
+let currentLabels = {};
+let currentUkvPositions = {};
+let currentFeatures = {};        // { "consolidation": true, "forecasting": false, … }
+let currentEntities = [];         // [{id, name, role, parent_id}, …] — id unveränderlich
+
+const ENTITY_ROLES = ["holding", "operating", "service", "dormant"];
+
+// Feature-Key → lesbares Label. Unbekannte Keys werden 1:1 gerendert — das Backend
+// verwirft sie sowieso, aber wer in tenant.json ein neues Flag einführt, sieht es
+// hier sofort.
+const FEATURE_LABELS = {
+  consolidation:      "Konsolidierung (GRP-Pseudo-Entity)",
+  ilv:                "Interne Leistungsverrechnung (ILV)",
+  forecasting:        "Forecast-Pipeline",
+  personnel:          "Personal-Snapshot & KSt-Auflösung",
+  balance_sheet:      "Bilanz-Sektion im Dashboard",
+  cash_flow:          "Cash-Flow-Sektion im Dashboard",
+  ukv:                "UKV-Sektion im Dashboard",
+  ukv_buckets:        "UKV-Buckets (feingranular)",
+  dashboard:          "HTML-Dashboard erzeugen",
+  validation:         "GKV↔UKV-Konsistenz-Snapshot",
+};
+
+const BUCKET_KINDS = ["cogs", "gad", "sal", "ops", "dev"];
+
+function rebuildStaffDepartments() {
+  staffDepartments = {};
+  for (const c of currentCostCenters) {
+    if (c && c.id) staffDepartments[c.id] = c.label || c.id;
+  }
+}
+
+function renderIlvRulesCard() {
+  const card = document.getElementById("ilvRulesCard");
+  const tbody = document.getElementById("ilvRulesBody");
+  if (!card || !tbody) return;
+  const rules = Array.isArray(TENANT_DATA && TENANT_DATA.ilv_rules) ? TENANT_DATA.ilv_rules : [];
+  if (!rules.length) { card.style.display = "none"; return; }
+  card.style.display = "";
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  tbody.innerHTML = rules.map(r => {
+    const recv = Array.isArray(r.receivers) ? r.receivers.join(", ") : (r.receivers || "—");
+    const params = [];
+    if (Array.isArray(r.cost_centers) && r.cost_centers.length)
+      params.push(`KSt: ${r.cost_centers.join("+")}`);
+    if (r.eur_per_unit != null) params.push(`${Number(r.eur_per_unit).toFixed(2)} €/Einheit`);
+    return `
+      <tr>
+        <td><code>${esc(r.id)}</code></td>
+        <td><span class="badge">${esc(r.type)}</span></td>
+        <td><code>${esc(r.holder)}</code></td>
+        <td>${esc(recv)}</td>
+        <td><code>${esc(r.basis_driver || "—")}</code></td>
+        <td style="text-align:right;font-size:12px;color:#64748b">${esc(params.join(" · ") || "—")}</td>
+      </tr>`;
+  }).join("");
+}
+
+function renderRevenueTypesCard() {
+  const card = document.getElementById("revenueTypesCard");
+  const tbody = document.getElementById("revenueTypesBody");
+  if (!card || !tbody) return;
+  const types = Array.isArray(TENANT_DATA && TENANT_DATA.revenue_types) ? TENANT_DATA.revenue_types : [];
+  if (!types.length) { card.style.display = "none"; return; }
+  card.style.display = "";
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  tbody.innerHTML = types.map(t => {
+    const accs = Array.isArray(t.accounts) ? t.accounts.join(", ") : (t.accounts || "—");
+    return `
+      <tr>
+        <td><code>${esc(t.id)}</code></td>
+        <td>${esc(t.label || t.name || "")}</td>
+        <td style="font-family:monospace;font-size:12px;color:#64748b">${esc(accs)}</td>
+      </tr>`;
+  }).join("");
+}
+
+function renderEntitiesCard() {
+  const card = document.getElementById("entitiesCard");
+  const tbody = document.getElementById("entitiesBody");
+  const hint = document.getElementById("entitiesHint");
+  if (!card || !tbody) return;
+  if (!currentEntities.length) {
+    card.style.display = "none";
+    return;
+  }
+  card.style.display = "";
+
+  // Parent-Dropdown-Kandidaten: alle Entity-IDs außer die eigene (keine Self-
+  // Parents) — plus "∅" für toplevel/holding.
+  tbody.innerHTML = currentEntities.map((e, idx) => {
+    const parentOpts = [`<option value=""${!e.parent_id ? " selected" : ""}>— (root)</option>`]
+      .concat(currentEntities
+        .filter(o => o.id !== e.id)
+        .map(o => `<option value="${o.id}"${o.id === e.parent_id ? " selected" : ""}>${o.id}</option>`))
+      .join("");
+    const roleOpts = ENTITY_ROLES
+      .map(r => `<option value="${r}"${r === (e.role || "") ? " selected" : ""}>${r}</option>`)
+      .join("");
+    return `
+      <tr>
+        <td><code style="font-weight:600">${e.id}</code></td>
+        <td><input type="text" class="label-input" data-idx="${idx}" data-field="name"
+                   value="${(e.name || "").replace(/"/g, '&quot;')}"
+                   placeholder="Firmenname"></td>
+        <td><select class="label-input" data-idx="${idx}" data-field="role">${roleOpts}</select></td>
+        <td><select class="label-input" data-idx="${idx}" data-field="parent_id">${parentOpts}</select></td>
+      </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("input, select").forEach(el => {
+    el.addEventListener("change", e => {
+      const idx = +e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      currentEntities[idx][field] = e.target.value;
+      validateEntitiesForm();
+    });
+    if (el.tagName === "INPUT") {
+      el.addEventListener("input", e => {
+        const idx = +e.target.dataset.idx;
+        currentEntities[idx][e.target.dataset.field] = e.target.value;
+        validateEntitiesForm();
+      });
+    }
+  });
+
+  validateEntitiesForm();
+}
+
+function validateEntitiesForm() {
+  const hint = document.getElementById("entitiesHint");
+  if (!hint) return;
+  const issues = [];
+  const ids = new Set(currentEntities.map(e => e.id));
+  // Zyklen-Check: Parent-Kette darf nicht im Kreis laufen.
+  for (const e of currentEntities) {
+    if (!e.name || !String(e.name).trim()) {
+      issues.push(`${e.id}: Name fehlt`);
+    }
+    if (e.parent_id && !ids.has(e.parent_id)) {
+      issues.push(`${e.id}: parent_id verweist auf unbekannte ID`);
+    }
+    if (e.parent_id === e.id) {
+      issues.push(`${e.id}: self-parent`);
+    }
+    let cur = e.parent_id, hops = 0;
+    while (cur && hops < 20) {
+      if (cur === e.id) { issues.push(`${e.id}: Zyklus in Parent-Kette`); break; }
+      const p = currentEntities.find(x => x.id === cur);
+      if (!p) break;
+      cur = p.parent_id; hops++;
+    }
+  }
+  if (issues.length) {
+    hint.className = "status warn";
+    hint.textContent = "⚠ " + issues.join("; ");
+  } else {
+    hint.className = "status info";
+    hint.textContent = `${currentEntities.length} Entities — Änderungen wirken beim nächsten Pipeline-Lauf.`;
+  }
+}
+
+function renderFeaturesCard() {
+  const card = document.getElementById("featuresCard");
+  const body = document.getElementById("featuresBody");
+  if (!card || !body) return;
+  const keys = Object.keys(currentFeatures);
+  if (!keys.length) {
+    card.style.display = "none";
+    return;
+  }
+  card.style.display = "";
+  body.innerHTML = keys
+    .sort()
+    .map(k => {
+      const checked = currentFeatures[k] ? "checked" : "";
+      const label = FEATURE_LABELS[k] || k;
+      return `
+        <label style="display:flex;align-items:center;gap:8px;padding:6px 0;
+                      border-bottom:1px solid #f1f5f9">
+          <input type="checkbox" data-feature="${k}" ${checked}
+                 style="width:16px;height:16px;cursor:pointer">
+          <span style="flex:1"><strong>${label}</strong>
+            <code style="color:#64748b;font-size:12px;margin-left:6px">${k}</code></span>
+        </label>`;
+    })
+    .join("");
+  body.querySelectorAll("input[type='checkbox']").forEach(cb => {
+    cb.addEventListener("change", e => {
+      currentFeatures[e.target.dataset.feature] = e.target.checked;
+    });
+  });
+}
+
+function rebuildBucketDerivatives() {
+  // BUCKET_KEYS (Reihenfolge = Render-Reihenfolge) + currentLabels aus
+  // currentBuckets neu ableiten. Wird nach jedem Add/Delete/Rename aufgerufen.
+  BUCKET_KEYS = currentBuckets.map(b => b.id).filter(Boolean);
+  const newLabels = {};
+  for (const b of currentBuckets) {
+    if (b && b.id) newLabels[b.id] = b.label || b.id;
+  }
+  currentLabels = newLabels;
+}
+
+// ── Fetch Helpers ──
+
+async function fetchReportingConfig() {
+  const r = await fetch("/reporting/api/data");
+  if (r.status === 404) return {};  // leerer Tenant → Defaults
+  if (!r.ok) throw new Error("Reporting API nicht erreichbar: " + r.status);
+  return r.json();
+}
+
+async function saveReportingConfig(cfg) {
+  const r = await fetch("/reporting/api/data", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cfg),
+  });
+  if (!r.ok) {
+    const txt = await r.text();
+    throw new Error("Speichern fehlgeschlagen (" + r.status + "): " + txt);
+  }
+  return r.json();
+}
+
+// ── Rendering ──
+
+// KSt-ID-Format. 2–6 Zeichen, nur A–Z0–9. Streng, weil diese IDs als
+// Allocation-Keys in staff.json landen und als Keys in cost_center_mapping.
+const COST_CENTER_ID_RE = /^[A-Z0-9]{2,6}$/;
+
+function renderCostCentersTable() {
+  const tbody = document.getElementById("costCentersBody");
+  tbody.innerHTML = "";
+
+  currentCostCenters.forEach((c, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="text" class="label-input" data-idx="${idx}" data-field="id"
+                 value="${(c.id || "").replace(/"/g, '&quot;')}"
+                 style="text-transform:uppercase;font-family:monospace;font-weight:600"
+                 maxlength="6" placeholder="z.B. OPS"></td>
+      <td><input type="text" class="label-input" data-idx="${idx}" data-field="label"
+                 value="${(c.label || "").replace(/"/g, '&quot;')}"
+                 placeholder="Bezeichnung"></td>
+      <td style="text-align:right">
+        <button class="secondary" type="button" data-idx="${idx}" data-act="del"
+                style="padding:4px 10px;margin:0" title="Kostenstelle entfernen">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll("input").forEach(inp => {
+    // Original-ID beim Fokus festhalten — damit wir auf Blur einen
+    // Rename erkennen und die Mapping-/UkvPosition-Wahl mitziehen können.
+    // Ohne diesen Tracker wäre der User gezwungen, nach jedem ID-Edit
+    // den Bucket neu zu wählen — und ein zwischenzeitlicher Zombie-Key
+    // bleibt im Mapping bis zum Save (dann fängt's das Save-Time-Cleanup).
+    inp.addEventListener("focus", e => {
+      if (e.target.dataset.field === "id") {
+        const idx = +e.target.dataset.idx;
+        e.target.dataset.originalId = currentCostCenters[idx].id || "";
+      }
+    });
+
+    inp.addEventListener("input", e => {
+      const idx = +e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      let val = e.target.value;
+      if (field === "id") val = val.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      currentCostCenters[idx][field] = val;
+      if (field === "id") {
+        // ID-Change fließt in alle abgeleiteten Sichten: Mapping-Keys, Staff-Labels.
+        rebuildStaffDepartments();
+        renderMappingTable();
+        renderSummary();
+      } else {
+        rebuildStaffDepartments();
+        // Label-Change nur wo sichtbar.
+        const codeCell = document.querySelector(`#mappingBody tr[data-code="${currentCostCenters[idx].id}"] td.cc-descr`);
+        if (codeCell) codeCell.textContent = val;
+      }
+      validateCostCentersForm();
+    });
+
+    // Auf Blur (change-Event): wenn die ID sich geändert hat und der neue
+    // Wert gültig + unique ist, das Mapping vom alten zum neuen Key
+    // transferieren. So überlebt die Bucket-Wahl einen Rename.
+    inp.addEventListener("change", e => {
+      if (e.target.dataset.field !== "id") return;
+      const oldId = e.target.dataset.originalId || "";
+      const idx = +e.target.dataset.idx;
+      const newId = currentCostCenters[idx].id || "";
+      if (!oldId || !newId || oldId === newId) return;
+      // Konflikt-Check: Doppelvergabe oder ungültiges Format → kein Transfer
+      // (Validierung blockiert eh den Save; wir wollen nur nicht aktiv den
+      // Mapping-Eintrag eines anderen, validen Eintrags überschreiben).
+      if (!COST_CENTER_ID_RE.test(newId)) return;
+      const occurrences = currentCostCenters.filter(c => c.id === newId).length;
+      if (occurrences > 1) return;
+      if (currentMapping[oldId]) {
+        currentMapping[newId] = currentMapping[oldId];
+        delete currentMapping[oldId];
+        renderMappingTable();
+        renderSummary();
+        renderConsistencyCheck();
+      }
+    });
+  });
+
+  tbody.querySelectorAll("button[data-act='del']").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const idx = +e.currentTarget.dataset.idx;
+      const removed = currentCostCenters[idx];
+      currentCostCenters.splice(idx, 1);
+      // Aus Mapping raus (sonst zombie-Key in cost_center_mapping).
+      if (removed && removed.id) delete currentMapping[removed.id];
+      rebuildStaffDepartments();
+      renderCostCentersTable();
+      renderMappingTable();
+      renderSummary();
+      renderConsistencyCheck();
+    });
+  });
+
+  validateCostCentersForm();
+}
+
+function validateCostCentersForm() {
+  const hint = document.getElementById("costCentersHint");
+  const ids = currentCostCenters.map(c => c.id || "");
+  const dupes = ids.filter((v, i, a) => v && a.indexOf(v) !== i);
+  const bad   = ids.filter(v => v && !COST_CENTER_ID_RE.test(v));
+  const empty = currentCostCenters.filter(c => !c.id || !c.label).length;
+  const problems = [];
+  if (dupes.length)  problems.push(`Duplikate: ${[...new Set(dupes)].join(", ")}`);
+  if (bad.length)    problems.push(`Ungültige IDs: ${bad.join(", ")} (erlaubt: A–Z, 0–9, 2–6 Zeichen)`);
+  if (empty)         problems.push(`${empty} unvollständige Zeile(n)`);
+  if (problems.length) {
+    hint.className = "status err";
+    hint.textContent = "⚠ " + problems.join(" · ");
+  } else {
+    hint.className = "status info";
+    hint.textContent = `${currentCostCenters.length} Kostenstelle(n)`;
+  }
+}
+
+document.getElementById("addCostCenterBtn").addEventListener("click", () => {
+  currentCostCenters.push({ id: "", label: "" });
+  renderCostCentersTable();
+});
+
+// ── UKV-Buckets-Editor ────────────────────────────────────────────────
+// Bucket-ID-Format. Leading Kleinbuchstaben-Prefix (meist "pex") + Großbuchstaben-Token.
+// Wir bleiben permissiv: 3–16 Zeichen, [A-Za-z0-9]. Strenger macht die Pipeline
+// via _validate (ukv_buckets.buckets[].id muss eindeutig sein).
+const BUCKET_ID_RE = /^[A-Za-z][A-Za-z0-9]{2,15}$/;
+
+function renderBucketsTable() {
+  const tbody = document.getElementById("bucketsBody");
+  tbody.innerHTML = "";
+
+  currentBuckets.forEach((b, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="text" class="label-input" data-idx="${idx}" data-field="id"
+                 value="${(b.id || "").replace(/"/g, '&quot;')}"
+                 style="font-family:monospace;font-weight:600"
+                 maxlength="16" placeholder="z.B. pexCOGS"></td>
+      <td><input type="text" class="label-input" data-idx="${idx}" data-field="label"
+                 value="${(b.label || "").replace(/"/g, '&quot;')}"
+                 placeholder="Anzeige-Bezeichnung"></td>
+      <td>
+        <select data-idx="${idx}" data-field="kind">
+          ${BUCKET_KINDS.map(k =>
+            `<option value="${k}"${k === (b.kind || "ops") ? " selected" : ""}>${k}</option>`
+          ).join("")}
+        </select>
+      </td>
+      <td style="text-align:right">
+        <button class="secondary" type="button" data-idx="${idx}" data-act="del"
+                style="padding:4px 10px;margin:0" title="Bucket entfernen">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll("input, select").forEach(el => {
+    const evt = el.tagName === "SELECT" ? "change" : "input";
+    el.addEventListener(evt, e => {
+      const idx = +e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      let val = e.target.value;
+      if (field === "id") val = val.replace(/[^A-Za-z0-9]/g, "");
+      currentBuckets[idx][field] = val;
+      if (field === "id" || field === "label") {
+        // Beide wirken auf BUCKET_KEYS / currentLabels und damit auf
+        // alle abhängigen Dropdowns/Summaries — gemeinsam neu rendern.
+        rebuildBucketDerivatives();
+        renderMappingTable();
+        renderUkvPositionsTable();
+        renderSummary();
+      }
+      validateBucketsForm();
+    });
+  });
+
+  tbody.querySelectorAll("button[data-act='del']").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const idx = +e.currentTarget.dataset.idx;
+      const removed = currentBuckets[idx];
+      currentBuckets.splice(idx, 1);
+      // Aus Mappings raus — sonst zombie-references auf nicht existierenden Bucket.
+      if (removed && removed.id) {
+        for (const k of Object.keys(currentMapping)) {
+          if (currentMapping[k] === removed.id) delete currentMapping[k];
+        }
+        for (const k of Object.keys(currentUkvPositions)) {
+          if (currentUkvPositions[k] === removed.id) delete currentUkvPositions[k];
+        }
+      }
+      rebuildBucketDerivatives();
+      renderBucketsTable();
+      renderMappingTable();
+      renderUkvPositionsTable();
+      renderSummary();
+      renderConsistencyCheck();
+    });
+  });
+
+  validateBucketsForm();
+}
+
+function validateBucketsForm() {
+  const hint = document.getElementById("bucketsHint");
+  const ids = currentBuckets.map(b => b.id || "");
+  const dupes = ids.filter((v, i, a) => v && a.indexOf(v) !== i);
+  const bad   = ids.filter(v => v && !BUCKET_ID_RE.test(v));
+  const noKind = currentBuckets.filter(b => b.id && !BUCKET_KINDS.includes(b.kind)).length;
+  const empty = currentBuckets.filter(b => !b.id || !b.label).length;
+  const problems = [];
+  if (dupes.length) problems.push(`Duplikate: ${[...new Set(dupes)].join(", ")}`);
+  if (bad.length)   problems.push(`Ungültige IDs: ${bad.join(", ")} (A–Z/a–z/0–9, 3–16 Zeichen, startet mit Buchstabe)`);
+  if (noKind)       problems.push(`${noKind} ohne gültige Art`);
+  if (empty)        problems.push(`${empty} unvollständige Zeile(n)`);
+  if (problems.length) {
+    hint.className = "status err";
+    hint.textContent = "⚠ " + problems.join(" · ");
+  } else {
+    hint.className = "status info";
+    hint.textContent = `${currentBuckets.length} Bucket(s)`;
+  }
+}
+
+document.getElementById("addBucketBtn").addEventListener("click", () => {
+  currentBuckets.push({ id: "", label: "", kind: "ops" });
+  renderBucketsTable();
+});
+
+function renderMappingTable() {
+  const tbody = document.getElementById("mappingBody");
+  tbody.innerHTML = "";
+
+  const codes = Object.keys(staffDepartments).sort();
+  for (const code of codes) {
+    const descr = staffDepartments[code] || "";
+    let current = currentMapping[code] || DEFAULT_MAPPING[code] || BUCKET_KEYS[0];
+    if (!BUCKET_KEYS.includes(current)) {
+      // Stored override referenziert einen Bucket, den es nicht (mehr) gibt —
+      // auf Default zurückfallen UND im State korrigieren, sonst schreibt der
+      // nächste Save den Zombie-Wert zurück (war Bug mit `pexProdEng`).
+      current = DEFAULT_MAPPING[code] && BUCKET_KEYS.includes(DEFAULT_MAPPING[code])
+        ? DEFAULT_MAPPING[code] : BUCKET_KEYS[0];
+      currentMapping[code] = current;
+    }
+    const tr = document.createElement("tr");
+    tr.setAttribute("data-code", code);
+    tr.innerHTML = `
+      <td><strong>${code}</strong></td>
+      <td class="cc-descr">${descr}</td>
+      <td>
+        <select data-code="${code}">
+          ${BUCKET_KEYS.map(b =>
+            `<option value="${b}"${b === current ? " selected" : ""}>${currentLabels[b] || b}</option>`
+          ).join("")}
+        </select>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  if (!codes.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="3" style="color:var(--text-muted);font-style:italic;text-align:center;padding:16px">
+      Noch keine Kostenstellen angelegt — siehe Card oben.
+    </td>`;
+    tbody.appendChild(tr);
+  }
+
+  // Change-Listener
+  tbody.querySelectorAll("select").forEach(sel => {
+    sel.addEventListener("change", e => {
+      const code = e.target.dataset.code;
+      currentMapping[code] = e.target.value;
+      renderSummary();
+      renderConsistencyCheck();
+    });
+  });
+
+  document.getElementById("mappingTable").style.display = "";
+  document.getElementById("saveFooter").style.display = "block";
+  document.body.classList.add("has-footer");
+  document.getElementById("loadingState").style.display = "none";
+}
+
+// (renderLabelsTable entfällt — Labels werden jetzt in renderBucketsTable gepflegt)
+
+function renderUkvPositionsTable() {
+  const tbody = document.getElementById("ukvPositionsBody");
+  tbody.innerHTML = "";
+  for (const pos of UKV_POSITIONS_ORDER) {
+    const label = UKV_POSITION_LABELS[pos] || pos;
+    let current = currentUkvPositions[pos] || DEFAULT_UKV_POSITIONS[pos] || BUCKET_KEYS[0];
+    if (!BUCKET_KEYS.includes(current)) {
+      // Zombie-Reference (Bucket umbenannt/gelöscht): State korrigieren, damit
+      // der nächste Save nicht den ungültigen Wert rausschreibt.
+      current = DEFAULT_UKV_POSITIONS[pos] && BUCKET_KEYS.includes(DEFAULT_UKV_POSITIONS[pos])
+        ? DEFAULT_UKV_POSITIONS[pos] : BUCKET_KEYS[0];
+      currentUkvPositions[pos] = current;
+    }
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${label}</strong> <span class="badge">${pos}</span></td>
+      <td>
+        <select data-pos="${pos}">
+          ${BUCKET_KEYS.map(b =>
+            `<option value="${b}"${b === current ? " selected" : ""}>${currentLabels[b] || DEFAULT_LABELS[b] || b}</option>`
+          ).join("")}
+        </select>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+  tbody.querySelectorAll("select").forEach(sel => {
+    sel.addEventListener("change", e => {
+      currentUkvPositions[e.target.dataset.pos] = e.target.value;
+      renderConsistencyCheck();
+    });
+  });
+}
+
+function renderSummary() {
+  const el = document.getElementById("mappingSummary");
+  el.style.display = "";
+  const byBucket = {};
+  for (const b of BUCKET_KEYS) byBucket[b] = [];
+  for (const [code, bucket] of Object.entries(currentMapping)) {
+    if (byBucket[bucket]) byBucket[bucket].push(code);
+  }
+  const lines = BUCKET_KEYS.map(b => {
+    const codes = byBucket[b];
+    const label = currentLabels[b] || DEFAULT_LABELS[b] || b;
+    const codesHtml = codes.length
+      ? codes.map(c => `<code>${c}</code>`).join(", ")
+      : `<em style="color:#999">(keine)</em>`;
+    return `<div class="bucket-line"><strong>${label}</strong> ← ${codesHtml}</div>`;
+  }).join("");
+  el.innerHTML = `<div style="font-weight:600;margin-bottom:6px">Zusammenfassung</div>${lines}`;
+}
+
+function setStatus(kind, msg) {
+  const s = document.getElementById("saveStatus");
+  s.className = "status " + kind;
+  s.textContent = msg;
+}
+
+// ── Save / Reset ──
+document.getElementById("saveBtn").addEventListener("click", async () => {
+  // Preflight: beide Listen sauber. Duplikate / leere IDs / Format-Fehler
+  // blockieren den Save, sonst baut die Pipeline später Schrott.
+  const ccIds = currentCostCenters.map(c => c.id);
+  const ccDupes = ccIds.filter((v, i, a) => v && a.indexOf(v) !== i);
+  const ccBad   = currentCostCenters.filter(c => !c.id || !COST_CENTER_ID_RE.test(c.id) || !c.label);
+  if (ccDupes.length || ccBad.length) {
+    setStatus("err", "✗ Kostenstellen-Liste invalid — rot markierte Zeilen korrigieren.");
+    return;
+  }
+  const bkIds = currentBuckets.map(b => b.id);
+  const bkDupes = bkIds.filter((v, i, a) => v && a.indexOf(v) !== i);
+  const bkBad   = currentBuckets.filter(b => !b.id || !BUCKET_ID_RE.test(b.id) || !b.label || !BUCKET_KINDS.includes(b.kind));
+  if (bkDupes.length || bkBad.length) {
+    setStatus("err", "✗ UKV-Buckets-Liste invalid — rot markierte Zeilen korrigieren.");
+    return;
+  }
+
+  // Save-Time-Cleanup: cost_center_mapping muss konsistent zu der Liste
+  // sein, die wir senden. Live-Tracking auf Blur fängt Renames; das hier
+  // ist das Sicherheitsnetz für jeden Pfad, der den State drift lässt
+  // (z.B. delete-Button + Add neuer KSt ohne Mapping-Auswahl). Ohne
+  // diese Normalisierung leakte beim Umbenennen einer KSt (EE→ET) der EE-Eintrag
+  // zur Pipeline durch und der tenant.json-Validator kippte den Build
+  // mit "EE nicht in cost_centers".
+  const validIds = new Set(currentCostCenters.map(c => c.id));
+  const normalizedMapping = {};
+  for (const id of validIds) {
+    const existing = currentMapping[id];
+    normalizedMapping[id] = (existing && BUCKET_KEYS.includes(existing))
+      ? existing
+      : (BUCKET_KEYS.includes(DEFAULT_MAPPING[id]) ? DEFAULT_MAPPING[id] : BUCKET_KEYS[0]);
+  }
+  currentMapping = normalizedMapping;
+
+  setStatus("info", "Speichere…");
+  try {
+    const payload = {
+      // Phase 5 Single-Source-of-Truth: die zwei Listen komplett überlagern
+      // tenant.json; die beiden Mappings werden darüber merged.
+      cost_centers: currentCostCenters.map(c => ({ id: c.id, label: c.label })),
+      ukv_buckets: {
+        buckets: currentBuckets.map(b => ({ id: b.id, label: b.label, kind: b.kind })),
+      },
+      cost_center_mapping: {
+        mapping: currentMapping,
+        // bucket_labels bleibt mitgeschickt für Rückwärtskompatibilität
+        // (frühere Storage-Reader lesen es noch) — wird vom neuen Overlay ignoriert,
+        // sobald ukv_buckets.buckets vorliegt.
+        bucket_labels: currentLabels,
+      },
+      ukv_cost_mapping: {
+        positions: currentUkvPositions,
+      },
+      features: Object.assign({}, currentFeatures),
+      entities: currentEntities.map(e => ({
+        id: e.id,
+        name: e.name,
+        role: e.role || null,
+        parent_id: e.parent_id || null,
+      })),
+    };
+    const res = await saveReportingConfig(payload);
+    setStatus("ok", "✓ Gespeichert (als " + (res.savedBy || "?") + ")");
+  } catch (e) {
+    setStatus("err", "✗ " + e.message);
+  }
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  // Reset auf tenant.json-Defaults — KSt- und Bucket-Liste ebenso zurückholen,
+  // damit das Panel konsistent mit Server-Zustand ist.
+  const tenantCc = Array.isArray(TENANT_DATA && TENANT_DATA.cost_centers) ? TENANT_DATA.cost_centers : [];
+  currentCostCenters = tenantCc.map(c => ({
+    id:    String(c.id || "").toUpperCase(),
+    label: String(c.label || ""),
+  })).filter(c => c.id);
+  rebuildStaffDepartments();
+
+  const tenantBk = (TENANT_DATA && TENANT_DATA.ukv_buckets && Array.isArray(TENANT_DATA.ukv_buckets.buckets))
+    ? TENANT_DATA.ukv_buckets.buckets : [];
+  currentBuckets = tenantBk.map(b => ({
+    id:    String(b.id || ""),
+    label: String(b.label || ""),
+    kind:  BUCKET_KINDS.includes(b.kind) ? b.kind : "ops",
+  })).filter(b => b.id);
+  rebuildBucketDerivatives();
+
+  currentMapping = Object.assign({}, DEFAULT_MAPPING);
+  currentUkvPositions = Object.assign({}, DEFAULT_UKV_POSITIONS);
+
+  // Feature-Flags auf tenant.json-Defaults zurück (nicht auf die letzten
+  // Override-Werte — genau darum geht's beim Reset).
+  const tenantFeatures = (TENANT_DATA && TENANT_DATA.features) || {};
+  currentFeatures = {};
+  for (const k of Object.keys(tenantFeatures)) currentFeatures[k] = Boolean(tenantFeatures[k]);
+
+  const tenantEntities = Array.isArray(TENANT_DATA && TENANT_DATA.entities) ? TENANT_DATA.entities : [];
+  currentEntities = tenantEntities.map(e => ({
+    id: String(e.id),
+    name: String(e.name || ""),
+    role: String(e.role || ""),
+    parent_id: e.parent_id || "",
+  }));
+
+  renderCostCentersTable();
+  renderBucketsTable();
+  renderMappingTable();
+  renderSummary();
+  renderUkvPositionsTable();
+  renderEntitiesCard();
+  renderFeaturesCard();
+  renderConsistencyCheck();
+  setStatus("info", "Auf Defaults zurückgesetzt – noch nicht gespeichert.");
+});
+
+// ── SuSa-Upload ──
+const SUSA_FILENAME_RE = /^SUSA_\d{4,8}_\d{4,8}_\d{8}_(?:[1-9]|1[0-2])(?:_pf)?\.csv$/;
+const MONTH_DE = ["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+
+function fmtBytes(b) {
+  if (b < 1024) return b + " B";
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1024 / 1024).toFixed(2) + " MB";
+}
+function fmtDate(iso) {
+  // "2026-04-16T11:19:10" → "16.04.2026 11:19"
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : iso;
+}
+function susaPeriodLabel(name) {
+  // SUSA_<KdNr>_<MdtNr>_<YYYYMMDD>_<Monat>(_pf)?.csv → { year, month, isPf }
+  const m = /^SUSA_\d+_\d+_(\d{4})\d{4}_(\d{1,2})(_pf)?\.csv$/.exec(name);
+  if (!m) return null;
+  const year = m[1];
+  const monthIdx = parseInt(m[2], 10) - 1;
+  const isPf = !!m[3];
+  return { year, monthIdx, isPf, label: `${MONTH_DE[monthIdx]} ${year}${isPf ? " (PF)" : ""}` };
+}
+
+// Aktive Entity für SuSa-Operationen. Bei Single-Entity-Tenants bleibt sie
+// null und die API schreibt flach nach <tenant>/susa/; bei Multi-Entity wird
+// sie vom Entity-Picker gesetzt und landet im X-Entity-Id-Header, sodass die
+// CSV unter <tenant>/susa/<entity>/ rausgeschrieben wird (konsistent zu
+// pipeline.susa_fetch._remote_susa_dir).
+let currentSusaEntity = null;
+
+function _susaHeaders() {
+  return currentSusaEntity ? { "X-Entity-Id": currentSusaEntity } : {};
+}
+
+async function fetchSusaList() {
+  const r = await fetch("/reporting/api/susa", { headers: _susaHeaders() });
+  if (!r.ok) throw new Error("List fehlgeschlagen: " + r.status);
+  return r.json();
+}
+async function postSusaFiles(fileList) {
+  const fd = new FormData();
+  for (const f of fileList) fd.append("files", f, f.name);
+  const r = await fetch("/reporting/api/susa", {
+    method: "POST", body: fd, headers: _susaHeaders(),
+  });
+  if (!r.ok) {
+    const txt = await r.text();
+    throw new Error("Upload fehlgeschlagen (" + r.status + "): " + txt);
+  }
+  return r.json();
+}
+async function deleteSusa(name) {
+  const r = await fetch("/reporting/api/susa/" + encodeURIComponent(name), {
+    method: "DELETE", headers: _susaHeaders(),
+  });
+  if (!r.ok) {
+    const txt = await r.text();
+    throw new Error("Löschen fehlgeschlagen (" + r.status + "): " + txt);
+  }
+  return r.json();
+}
+
+function renderSusaResults(uploadResp) {
+  // Server-Shape: { saved: [{name,size,mtime,status:"created"|"replaced"}, ...],
+  //                errors: [{name, error}, ...] }
+  const ul = document.getElementById("susaResults");
+  ul.innerHTML = "";
+  for (const r of (uploadResp.saved || [])) {
+    const li = document.createElement("li");
+    const isCreated = r.status === "created";
+    li.className = isCreated ? "ok" : "replaced";
+    const sym = isCreated ? "✓" : "↻";
+    const note = isCreated ? "neu hochgeladen" : "bestehende Datei ersetzt";
+    li.innerHTML = `${sym} <code>${r.name}</code> – ${note} (${fmtBytes(r.size)})`;
+    ul.appendChild(li);
+  }
+  for (const r of (uploadResp.errors || [])) {
+    const li = document.createElement("li");
+    li.className = "error";
+    li.innerHTML = `✗ <code>${r.name || "?"}</code> – ${r.error || "unbekannter Fehler"}`;
+    ul.appendChild(li);
+  }
+}
+
+function renderSusaCoverage(files) {
+  // Zeigt einen Überblick: pro Jahr welche Monate als IST vs. PF da sind und
+  // welcher der nächste fällige IST-Upload ist. Rein client-seitig aus der
+  // bereits vorhandenen Filename-Liste berechnet.
+  const el = document.getElementById("susaCoverage");
+  if (!files.length) { el.style.display = "none"; return; }
+
+  // Map: year → { 1: "ist"|"pf"|"both"|undefined, ... }
+  const byYear = {};
+  for (const f of files) {
+    const p = susaPeriodLabel(f.name);
+    if (!p) continue;
+    const y = p.year;
+    const m = p.monthIdx + 1;
+    if (!byYear[y]) byYear[y] = {};
+    const cur = byYear[y][m];
+    const kind = p.isPf ? "pf" : "ist";
+    byYear[y][m] = !cur ? kind : (cur === kind ? cur : "both");
+  }
+
+  const yrs = Object.keys(byYear).sort();
+  const blocks = yrs.map(y => {
+    const monthCells = [];
+    for (let m = 1; m <= 12; m++) {
+      const k = byYear[y][m];
+      let bg = "#f3f4f6", color = "#9ca3af", title = "Noch keine Daten";
+      if (k === "ist")  { bg = "#dcfce7"; color = "#166534"; title = "IST vorhanden"; }
+      if (k === "pf")   { bg = "#fef3c7"; color = "#92400e"; title = "Nur Forecast (PF)"; }
+      if (k === "both") { bg = "#dbeafe"; color = "#1e3a8a"; title = "IST + PF (PF wird ignoriert wenn IST da ist)"; }
+      monthCells.push(`<span title="${title}" style="display:inline-block;width:34px;text-align:center;padding:3px 0;margin:1px;border-radius:3px;background:${bg};color:${color};font-size:11px;font-weight:500;font-variant-numeric:tabular-nums">${MONTH_DE[m-1]}</span>`);
+    }
+    return `<div style="margin:6px 0"><strong style="display:inline-block;width:50px">${y}</strong>${monthCells.join("")}</div>`;
+  }).join("");
+
+  // "Nächste fällige IST"-Hinweis: erster Monat im aktuellen Jahr ohne IST,
+  // der ≤ aktueller Monat ist (also schon abgelaufen).
+  const today = new Date();
+  const curYear = today.getFullYear();
+  const curMonth = today.getMonth() + 1;
+  let nextDue = null;
+  if (byYear[curYear]) {
+    for (let m = 1; m < curMonth; m++) {
+      const k = byYear[curYear][m];
+      if (k !== "ist" && k !== "both") { nextDue = m; break; }
+    }
+  }
+  const dueLine = nextDue
+    ? `<div style="margin-top:10px;padding:8px 12px;background:#fef2f2;border-left:3px solid var(--red);border-radius:3px;color:var(--red);font-weight:500">⚠ Nächste fällige IST-SuSa: ${MONTH_DE[nextDue-1]} ${curYear}</div>`
+    : `<div style="margin-top:10px;color:var(--green);font-weight:500">✓ Alle abgelaufenen Monate haben IST-Daten.</div>`;
+
+  el.style.display = "";
+  el.innerHTML = `
+    <div style="font-weight:600;margin-bottom:6px">Verfügbare Perioden</div>
+    ${blocks}
+    <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">
+      <span style="display:inline-block;width:10px;height:10px;background:#dcfce7;border-radius:2px;vertical-align:middle"></span> IST &nbsp;
+      <span style="display:inline-block;width:10px;height:10px;background:#fef3c7;border-radius:2px;vertical-align:middle"></span> Forecast &nbsp;
+      <span style="display:inline-block;width:10px;height:10px;background:#dbeafe;border-radius:2px;vertical-align:middle"></span> beides &nbsp;
+      <span style="display:inline-block;width:10px;height:10px;background:#f3f4f6;border-radius:2px;vertical-align:middle"></span> fehlt
+    </div>
+    ${dueLine}
+  `;
+}
+
+function initSusaEntityPicker() {
+  // Entities aus tenant.json. Bei nur einer (Single-Entity-Tenant) bleibt der
+  // Picker versteckt und currentSusaEntity=null → API schreibt flach.
+  const entities = (TENANT_DATA && Array.isArray(TENANT_DATA.entities))
+    ? TENANT_DATA.entities : [];
+  const wrap = document.getElementById("susaEntityPicker");
+  const sel = document.getElementById("susaEntitySelect");
+  if (!wrap || !sel) return;
+  if (entities.length <= 1) {
+    currentSusaEntity = null;
+    wrap.style.display = "none";
+    return;
+  }
+  sel.innerHTML = "";
+  for (const e of entities) {
+    const opt = document.createElement("option");
+    opt.value = e.id;
+    opt.textContent = e.name ? `${e.id} — ${e.name}` : e.id;
+    sel.appendChild(opt);
+  }
+  currentSusaEntity = entities[0].id;
+  sel.value = currentSusaEntity;
+  wrap.style.display = "";
+  sel.addEventListener("change", () => {
+    currentSusaEntity = sel.value || null;
+    refreshSusaList().catch(() => {});
+    _toggleAutDrop();
+  });
+  _toggleAutDrop();
+}
+
+// AT-Saldenliste (XLSX): Drop-Zone nur für Gesellschaften, die in tenant.json
+// als `entities[].susa_format: "at_xlsx"` markiert sind.
+function _toggleAutDrop() {
+  const drop = document.getElementById("susaAutDrop");
+  if (!drop) return;
+  const ents = (TENANT_DATA && Array.isArray(TENANT_DATA.entities)) ? TENANT_DATA.entities : [];
+  const ent = ents.find(e => e.id === currentSusaEntity);
+  drop.style.display = ent && ent.susa_format === "at_xlsx" ? "" : "none";
+}
+
+async function refreshSusaList() {
+  const tbl = document.getElementById("susaListTable");
+  const tbody = document.getElementById("susaListBody");
+  const loading = document.getElementById("susaListLoading");
+  loading.textContent = "Lade Datei-Liste…";
+  loading.className = "status info";
+  loading.style.display = "";
+  tbl.style.display = "none";
+  document.getElementById("susaCoverage").style.display = "none";
+  try {
+    const files = await fetchSusaList();
+    tbody.innerHTML = "";
+    renderSusaCoverage(files);
+    if (!files.length) {
+      loading.textContent = "Noch keine SuSa-CSVs hochgeladen.";
+      loading.className = "status info";
+      return;
+    }
+    // Sort: neueste mtime zuerst
+    const rows = [...files].sort((a, b) => b.mtime.localeCompare(a.mtime));
+    for (const f of rows) {
+      const period = susaPeriodLabel(f.name);
+      const periodHtml = period
+        ? `<span class="susa-period-badge${period.isPf ? " pf" : ""}">${period.label}</span>`
+        : "";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><code>${f.name}</code>${periodHtml}</td>
+        <td class="size">${fmtBytes(f.size)}</td>
+        <td class="mtime">${fmtDate(f.mtime)}</td>
+        <td class="actions"><button class="del" data-name="${f.name}">Löschen</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+    tbody.querySelectorAll("button.del").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const name = btn.dataset.name;
+        if (!confirm(`Wirklich löschen?\n${name}`)) return;
+        btn.disabled = true;
+        btn.textContent = "…";
+        try {
+          await deleteSusa(name);
+          await refreshSusaList();
+        } catch (e) {
+          alert(e.message);
+          btn.disabled = false;
+          btn.textContent = "Löschen";
+        }
+      });
+    });
+    loading.style.display = "none";
+    tbl.style.display = "";
+  } catch (e) {
+    loading.textContent = "Fehler: " + e.message;
+    loading.className = "status err";
+  }
+}
+
+async function handleSusaUpload(fileList) {
+  if (!fileList || !fileList.length) return;
+
+  // Client-Side Warnung für Abweichungen vom Standard-Schema. Der Server
+  // rejectet nur noch Path-Traversal + non-.csv; das strikte SUSA_…-Schema ist
+  // Leitplanke, kein Blocker — DATEV-8 braucht den Dateinamen als
+  // einzige Periodenquelle, deshalb bleibt die Warnung sichtbar.
+  const accepted = [];
+  const warned = [];
+  const rejected = [];
+  for (const f of fileList) {
+    const isCsv = /\.csv$/i.test(f.name);
+    if (!isCsv) {
+      rejected.push({ name: f.name, msg: "Keine CSV-Datei (.csv-Endung fehlt)." });
+      continue;
+    }
+    accepted.push(f);
+    if (!SUSA_FILENAME_RE.test(f.name)) {
+      warned.push({
+        name: f.name,
+        msg: "⚠ Dateiname weicht vom Standard ab (erwartet: SUSA_<KdNr>_<MdtNr>_<YYYYMMDD>_<M>(_pf)?.csv). " +
+             "Wird trotzdem hochgeladen; DATEV-8-Exporte brauchen die Periode aus dem Namen.",
+      });
+    }
+  }
+  const ul = document.getElementById("susaResults");
+  ul.innerHTML = "";
+  for (const r of rejected) {
+    const li = document.createElement("li");
+    li.className = "error";
+    li.innerHTML = `✗ <code>${r.name}</code> – ${r.msg}`;
+    ul.appendChild(li);
+  }
+  for (const r of warned) {
+    const li = document.createElement("li");
+    li.className = "warn";
+    li.innerHTML = `<code>${r.name}</code> – ${r.msg}`;
+    ul.appendChild(li);
+  }
+  if (!accepted.length) return;
+
+  const li = document.createElement("li");
+  li.className = "ok";
+  li.textContent = `Lade ${accepted.length} Datei(en) hoch…`;
+  ul.appendChild(li);
+
+  try {
+    const resp = await postSusaFiles(accepted);
+    renderSusaResults(resp);
+    await refreshSusaList();
+  } catch (e) {
+    li.textContent = "✗ " + e.message;
+    li.className = "error";
+  }
+}
+
+// ── GKV ↔ UKV Konsistenz-Check (#3.2 Phase 3) ────────────────────────────
+// Lädt den vom Pipeline-Build geschriebenen Roh-Daten-Snapshot und rechnet
+// pro Periode mit dem aktuell editierten Mapping (currentMapping +
+// currentUkvPositions). Wird nach jeder Mapping-Änderung neu gerendert,
+// damit der User vor dem Speichern sieht, ob sein Mapping kohärent ist.
+
+let validationSnapshot = null;
+
+// Quell-Entity für den Validation-Snapshot. Für Single-Entity-Tenants trivial
+// (= die eine Entity); für Multi-Entity default GRP (konsolidiert), fallback
+// erste Entity. User kann via Dropdown umschalten.
+function _validationEntityCandidates() {
+  const t = TENANT_DATA || {};
+  const ents = (t.entities || []).map(e => e.id).filter(Boolean);
+  const hasConsolidation = (t.features || {}).consolidation && ents.length > 1;
+  return hasConsolidation ? [...ents, "GRP"] : ents;
+}
+
+function _initValidationEntityPicker() {
+  const sel = document.getElementById("validationEntity");
+  const wrap = document.getElementById("validationEntityWrap");
+  if (!sel || !wrap) return null;
+  const candidates = _validationEntityCandidates();
+  if (candidates.length === 0) return null;
+  // GRP als Default, falls vorhanden — sonst erste Entity
+  const def = candidates.includes("GRP") ? "GRP" : candidates[0];
+  sel.innerHTML = candidates
+    .map(id => `<option value="${id}"${id === def ? " selected" : ""}>${id}</option>`)
+    .join("");
+  if (candidates.length > 1) wrap.style.display = "";
+  if (!sel.dataset.wired) {
+    sel.addEventListener("change", () => loadValidationSnapshot());
+    sel.dataset.wired = "1";
+  }
+  return def;
+}
+
+async function loadValidationSnapshot() {
+  const picked = _initValidationEntityPicker();
+  const entity = document.getElementById("validationEntity")?.value || picked;
+  const url = entity
+    ? `../${entity}/reporting_validation.json`
+    : "../reporting_validation.json";
+  try {
+    const r = await fetch(url, { cache: "no-cache" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    validationSnapshot = await r.json();
+    renderConsistencyCheck();
+  } catch (e) {
+    const el = document.getElementById("consistencyStatus");
+    el.className = "status warn";
+    el.textContent =
+      "Validation-Snapshot konnte nicht geladen werden (" + e.message +
+      `, URL: ${url}). Live-Check inaktiv — neuer Pipeline-Lauf erforderlich.`;
+    document.getElementById("consistencyDetails").innerHTML = "";
+  }
+}
+
+function renderConsistencyCheck() {
+  if (!validationSnapshot) return;
+  const status = document.getElementById("consistencyStatus");
+  const detail = document.getElementById("consistencyDetails");
+  const tol = validationSnapshot.tolerance_eur || 1.0;
+
+  const issues = [];
+  let maxAbsDelta = 0;
+
+  for (const p of validationSnapshot.periods) {
+    // GKV-Σ-Aufwand: alle Schema-Positionen + personalkosten_total
+    let gkv = p.personalkosten_total;
+    for (const k of validationSnapshot.position_keys) {
+      gkv += p.positions[k] || 0;
+    }
+    // UKV-Σ-Aufwand: nur die im AKTIVEN Editor-Mapping registrierten KSt + Positionen
+    let ukv = 0;
+    for (const ks of validationSnapshot.kst_codes) {
+      if (currentMapping[ks]) ukv += p.personal_by_kst[ks] || 0;
+    }
+    for (const k of validationSnapshot.position_keys) {
+      if (currentUkvPositions[k]) ukv += p.positions[k] || 0;
+    }
+    const delta = Math.round((gkv - ukv) * 100) / 100;
+    if (Math.abs(delta) > tol) {
+      issues.push({ period: p.period, gkv, ukv, delta });
+    }
+    if (Math.abs(delta) > maxAbsDelta) maxAbsDelta = Math.abs(delta);
+  }
+
+  const n = validationSnapshot.periods.length;
+  const ts = (validationSnapshot.generated_at || "").slice(0, 16).replace("T", " ");
+  const fEUR = v => v.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+
+  if (issues.length === 0) {
+    status.className = "status ok";
+    status.innerHTML =
+      `✓ ${n} Perioden geprüft, max Δ = ${fEUR(maxAbsDelta)} € ` +
+      `(Toleranz ${fEUR(tol)} €). Datenstand: ${ts}.`;
+    detail.innerHTML = "";
+    return;
+  }
+
+  status.className = "status err";
+  status.innerHTML =
+    `⚠ ${issues.length} von ${n} Perioden mit Δ > ${fEUR(tol)} € ` +
+    `(max Δ = ${fEUR(maxAbsDelta)} €). Eine Position oder Personal-KSt fehlt im aktuellen Editor-Mapping. ` +
+    `Datenstand: ${ts}.`;
+
+  const limit = 12;
+  const rows = issues.slice(0, limit).map(i => `
+    <tr>
+      <td>${i.period}</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums">${fEUR(i.gkv)}&nbsp;€</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums">${fEUR(i.ukv)}&nbsp;€</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--red);font-weight:600">
+        ${i.delta >= 0 ? "+" : ""}${fEUR(i.delta)}&nbsp;€
+      </td>
+    </tr>
+  `).join("");
+  const more = issues.length > limit
+    ? `<tr><td colspan="4" style="text-align:center;color:#999;font-style:italic;padding:6px">… ${issues.length - limit} weitere Perioden</td></tr>`
+    : "";
+  detail.innerHTML = `
+    <table style="margin-top:10px;font-size:13px;width:100%">
+      <thead>
+        <tr>
+          <th>Periode</th>
+          <th style="text-align:right">GKV-Σ</th>
+          <th style="text-align:right">UKV-Σ (aktuelles Mapping)</th>
+          <th style="text-align:right">Δ</th>
+        </tr>
+      </thead>
+      <tbody>${rows}${more}</tbody>
+    </table>
+  `;
+}
+
+// ── Build-Status-Banner (#1.2/#3.2 Phase 3 — Auto-Rebuild) ─────────────
+// Pollt /reporting/api/build_status alle 5 s (während laufender Build alle 2 s)
+// und rendert den Banner. Manueller Trigger via /reporting/api/build/trigger.
+
+const BUILD_POLL_IDLE_MS = 5000;
+const BUILD_POLL_RUNNING_MS = 2000;
+let buildPollTimer = null;
+let lastBuildStatus = null;
+
+function fmtRelativeTime(iso) {
+  if (!iso) return "?";
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return iso;
+  const sec = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (sec < 60) return `vor ${sec}s`;
+  if (sec < 3600) return `vor ${Math.floor(sec / 60)}min`;
+  if (sec < 86400) return `vor ${Math.floor(sec / 3600)}h`;
+  return `vor ${Math.floor(sec / 86400)}d`;
+}
+
+function renderBuildBanner(s) {
+  const el = document.getElementById("buildBanner");
+  const lbl = document.getElementById("buildBannerLabel");
+  const btn = document.getElementById("rebuildBtn");
+  if (!s || !s.status || s.status === "unknown") {
+    el.className = "build-banner unknown";
+    lbl.textContent = "Pipeline-Worker noch ohne Build-Snapshot.";
+    btn.disabled = false;
+    return;
+  }
+  // last_trigger ab Phase B ein Objekt {by, at, tenant, only} — wir rendern
+  // `by`, fallen auf den Legacy-String-Fall zurück.
+  const trigStr = s.last_trigger
+    ? (typeof s.last_trigger === "object"
+        ? (s.last_trigger.by || "")
+        : s.last_trigger)
+    : "";
+  const src = trigStr ? ` (ausgelöst durch: ${trigStr})` : "";
+  if (s.status === "running") {
+    el.className = "build-banner running";
+    lbl.innerHTML = `<span class="spinner"></span>Pipeline läuft seit ${fmtRelativeTime(s.started_at)}${src}…`;
+    btn.disabled = true;
+  } else if (s.status === "ok") {
+    el.className = "build-banner ok";
+    const dur = s.duration_s != null ? `${s.duration_s.toFixed(1)}s` : "?";
+    const sha = s.git_sha ? ` · git ${s.git_sha}` : "";
+    lbl.textContent = `✓ Letzter Build OK ${fmtRelativeTime(s.finished_at)} (${dur})${src}${sha}`;
+    btn.disabled = false;
+  } else if (s.status === "error") {
+    el.className = "build-banner error";
+    const err = (s.last_error || "unbekannter Fehler").slice(0, 200);
+    lbl.textContent = `⚠ Letzter Build fehlgeschlagen ${fmtRelativeTime(s.finished_at)}${src}: ${err}`;
+    btn.disabled = false;
+  } else {
+    el.className = "build-banner unknown";
+    lbl.textContent = `Status: ${s.status}`;
+    btn.disabled = false;
+  }
+}
+
+async function pollBuildStatus() {
+  try {
+    const r = await fetch("/reporting/api/build_status", { cache: "no-cache" });
+    if (r.ok) {
+      lastBuildStatus = await r.json();
+      renderBuildBanner(lastBuildStatus);
+    }
+  } catch (_) {
+    // Netzfehler still — Banner zeigt letzten bekannten Stand weiter
+  }
+  // Polling-Intervall an Status anpassen
+  const next = (lastBuildStatus && lastBuildStatus.status === "running")
+    ? BUILD_POLL_RUNNING_MS : BUILD_POLL_IDLE_MS;
+  buildPollTimer = setTimeout(pollBuildStatus, next);
+}
+
+async function triggerManualRebuild() {
+  const btn = document.getElementById("rebuildBtn");
+  btn.disabled = true;
+  // Optimistisches UI: sofort auf "running" schalten, damit User Feedback hat
+  const optimistic = {
+    status: "running",
+    started_at: new Date().toISOString(),
+    last_trigger: "manual",
+  };
+  renderBuildBanner(optimistic);
+  try {
+    const r = await fetch("/reporting/api/build/trigger", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: "manual" }),
+    });
+    // 202 = queued, 409 = busy (ein Build läuft bereits). Beides ist ok —
+    // der echte Zustand kommt beim nächsten Poll zurück.
+    if (r.status !== 202 && r.status !== 409) {
+      throw new Error("HTTP " + r.status);
+    }
+    setTimeout(pollBuildStatus, 1000);
+  } catch (e) {
+    document.getElementById("buildBannerLabel").textContent =
+      "⚠ Trigger fehlgeschlagen: " + e.message;
+    document.getElementById("buildBanner").className = "build-banner error";
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("rebuildBtn").addEventListener("click", triggerManualRebuild);
+
+
+(function setupSusaCard() {
+  const drop = document.getElementById("susaDrop");
+  const inp = document.getElementById("susaFileInput");
+
+  inp.addEventListener("change", e => {
+    handleSusaUpload(e.target.files);
+    inp.value = "";  // gleichen Filename nochmal hochladen können
+  });
+
+  // Drag & Drop
+  ["dragenter", "dragover"].forEach(evt =>
+    drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.add("over"); })
+  );
+  ["dragleave", "drop"].forEach(evt =>
+    drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.remove("over"); })
+  );
+  drop.addEventListener("drop", e => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files) {
+      handleSusaUpload(e.dataTransfer.files);
+    }
+  });
+
+  // AT-XLSX Drop-Zone — analog, aber POST → /api/susa/aut
+  const autDrop = document.getElementById("susaAutDrop");
+  const autInp = document.getElementById("susaAutFileInput");
+  if (autDrop && autInp) {
+    autInp.addEventListener("change", e => {
+      handleSusaAutUpload(e.target.files);
+      autInp.value = "";
+    });
+    ["dragenter", "dragover"].forEach(evt =>
+      autDrop.addEventListener(evt, e => { e.preventDefault(); autDrop.classList.add("over"); })
+    );
+    ["dragleave", "drop"].forEach(evt =>
+      autDrop.addEventListener(evt, e => { e.preventDefault(); autDrop.classList.remove("over"); })
+    );
+    autDrop.addEventListener("drop", e => {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handleSusaAutUpload(e.dataTransfer.files);
+      }
+    });
+  }
+})();
+
+async function handleSusaAutUpload(fileList) {
+  if (!fileList || !fileList.length) return;
+  const ul = document.getElementById("susaResults");
+  ul.innerHTML = "";
+  const accepted = [];
+  for (const f of fileList) {
+    if (!/\.xlsx?$/i.test(f.name)) {
+      const li = document.createElement("li");
+      li.className = "error";
+      li.innerHTML = `✗ <code>${f.name}</code> – nur .xlsx/.xls erlaubt`;
+      ul.appendChild(li);
+      continue;
+    }
+    accepted.push(f);
+  }
+  if (!accepted.length) return;
+
+  const status = document.createElement("li");
+  status.className = "ok";
+  status.textContent = `Konvertiere ${accepted.length} AT-Saldenliste(n)…`;
+  ul.appendChild(status);
+
+  try {
+    const fd = new FormData();
+    for (const f of accepted) fd.append("files", f, f.name);
+    const r = await fetch("/reporting/api/susa/aut", {
+      method: "POST", body: fd, headers: _susaHeaders(),
+    });
+    if (!r.ok) {
+      const txt = await r.text();
+      throw new Error("Upload fehlgeschlagen (" + r.status + "): " + txt);
+    }
+    const resp = await r.json();
+    ul.removeChild(status);
+    for (const r of (resp.saved || [])) {
+      const li = document.createElement("li");
+      const isCreated = r.status === "created";
+      li.className = isCreated ? "ok" : "replaced";
+      const sym = isCreated ? "✓" : "↻";
+      li.innerHTML = `${sym} <code>${r.source}</code> → <code>${r.name}</code> – ${r.skr03_konten} SKR03-Konten`
+        + (r.unmapped_count ? ` <span style="color:var(--orange)">(${r.unmapped_count} unmapped)</span>` : "");
+      ul.appendChild(li);
+    }
+    for (const r of (resp.errors || [])) {
+      const li = document.createElement("li");
+      li.className = r.warning ? "warn" : "error";
+      li.innerHTML = `${r.warning ? "⚠" : "✗"} <code>${r.name || "?"}</code> – ${r.warning || r.error || "?"}`;
+      ul.appendChild(li);
+    }
+    await refreshSusaList();
+  } catch (e) {
+    status.textContent = "✗ " + e.message;
+    status.className = "error";
+  }
+}
+
+// ── Init ──
+(async function init() {
+  try {
+    const tenant = await fetchTenantJson();
+    applyTenantToConstants(tenant);
+    renderTenantInfoCard();
+
+    const reporting = await fetchReportingConfig();
+
+    // Kostenstellen: Overrides (Admin-Edit) schlagen tenant.json; Fallback = tenant.cost_centers.
+    const overrideCc = Array.isArray(reporting && reporting.cost_centers) ? reporting.cost_centers : null;
+    const tenantCc   = Array.isArray(tenant && tenant.cost_centers) ? tenant.cost_centers : [];
+    currentCostCenters = (overrideCc || tenantCc).map(c => ({
+      id:    String(c.id || "").toUpperCase(),
+      label: String(c.label || ""),
+    })).filter(c => c.id);
+    rebuildStaffDepartments();
+
+    // UKV-Buckets: analog — Overrides oder tenant.ukv_buckets.buckets.
+    const overrideBk = (reporting && reporting.ukv_buckets && Array.isArray(reporting.ukv_buckets.buckets))
+      ? reporting.ukv_buckets.buckets : null;
+    const tenantBk = (tenant && tenant.ukv_buckets && Array.isArray(tenant.ukv_buckets.buckets))
+      ? tenant.ukv_buckets.buckets : [];
+    currentBuckets = (overrideBk || tenantBk).map(b => ({
+      id:    String(b.id || ""),
+      label: String(b.label || ""),
+      kind:  BUCKET_KINDS.includes(b.kind) ? b.kind : "ops",
+    })).filter(b => b.id);
+    rebuildBucketDerivatives();
+    // Legacy-Fallback: sendet die UI in bucket_labels nachträgliche Überschreibungen
+    // (vor-Phase-5-Saves), übernehmen, falls der Bucket schon existiert.
+    const legacyLabels = (reporting && reporting.cost_center_mapping && reporting.cost_center_mapping.bucket_labels) || {};
+    for (const b of currentBuckets) {
+      if (legacyLabels[b.id] && !overrideBk) b.label = legacyLabels[b.id];
+    }
+    rebuildBucketDerivatives();
+
+    const remoteCfg = (reporting && reporting.cost_center_mapping) || {};
+    currentMapping = Object.assign({}, DEFAULT_MAPPING, remoteCfg.mapping || {});
+
+    // Neu angelegte Kostenstellen, die noch keinen Bucket haben, bekommen
+    // einen vernünftigen Default (aus DEFAULT_MAPPING) oder Catch-All (erster Bucket).
+    for (const code of Object.keys(staffDepartments)) {
+      if (!(code in currentMapping)) {
+        currentMapping[code] = DEFAULT_MAPPING[code] || BUCKET_KEYS[0];
+      }
+    }
+    // Und umgekehrt: Mapping-Keys, die nicht mehr in cost_centers sind, wegputzen.
+    for (const code of Object.keys(currentMapping)) {
+      if (!(code in staffDepartments)) delete currentMapping[code];
+    }
+
+    // UKV-Sachkosten aus dem gleichen Tenant. Alt-Felder wie material_split
+    // (vor #2.2) werden ignoriert — Material ist konten-granular im YAML.
+    const remoteUkv = (reporting && reporting.ukv_cost_mapping) || {};
+    currentUkvPositions = Object.assign({}, DEFAULT_UKV_POSITIONS, remoteUkv.positions || {});
+    // Nur bekannte Position-Keys beibehalten (vor unbekannten Remote-Keys schützen)
+    Object.keys(currentUkvPositions).forEach(k => {
+      if (!(k in UKV_POSITION_LABELS)) delete currentUkvPositions[k];
+    });
+
+    // Feature-Flags: Overrides > tenant.features. Nur bekannte (= in tenant.json
+    // deklarierte) Keys übernehmen, damit verworfene Features nicht per Override
+    // wiederauferstehen.
+    const tenantFeatures = (tenant && tenant.features) || {};
+    const overrideFeatures = (reporting && reporting.features) || {};
+    currentFeatures = {};
+    for (const k of Object.keys(tenantFeatures)) {
+      currentFeatures[k] = k in overrideFeatures
+        ? Boolean(overrideFeatures[k])
+        : Boolean(tenantFeatures[k]);
+    }
+
+    // Entities: Overlay editierbarer Felder aus Overrides über tenant.entities.
+    // IDs sind ankersicher (unveränderlich), nur name/role/parent_id aus dem
+    // Override übernehmen, falls vorhanden.
+    const tenantEntities = Array.isArray(tenant && tenant.entities) ? tenant.entities : [];
+    const overrideEntitiesById = {};
+    for (const e of (Array.isArray(reporting && reporting.entities) ? reporting.entities : [])) {
+      if (e && e.id) overrideEntitiesById[e.id] = e;
+    }
+    currentEntities = tenantEntities.map(e => {
+      const ov = overrideEntitiesById[e.id] || {};
+      return {
+        id: String(e.id),
+        name: String("name" in ov ? ov.name : (e.name || "")),
+        role: String("role" in ov ? (ov.role || "") : (e.role || "")),
+        parent_id: (("parent_id" in ov) ? ov.parent_id : e.parent_id) || "",
+      };
+    });
+
+    renderCostCentersTable();
+    renderBucketsTable();
+    renderMappingTable();
+    renderSummary();
+    renderUkvPositionsTable();
+    renderEntitiesCard();
+    renderIlvRulesCard();
+    renderRevenueTypesCard();
+    renderFeaturesCard();
+    // Validation-Snapshot erst NACH den Renders laden, damit
+    // currentMapping/currentUkvPositions schon befüllt sind, wenn
+    // renderConsistencyCheck() das erste Mal feuert (sonst Δ = GKV).
+    loadValidationSnapshot();
+    const wasEmpty = !remoteCfg.mapping && !remoteUkv.positions;
+    setStatus(wasEmpty ? "info" : "ok",
+      wasEmpty
+        ? "Keine gespeicherte Konfiguration gefunden – aktuell zeigen Defaults."
+        : "Geladen aus Reporting-Storage.");
+  } catch (e) {
+    document.getElementById("loadingState").textContent = "Fehler: " + e.message;
+    document.getElementById("loadingState").className = "status err";
+    // Konsistenz-Check braucht das Mapping → bei Init-Fehler Warnung statt Live-Check
+    document.getElementById("consistencyStatus").className = "status warn";
+    document.getElementById("consistencyStatus").textContent =
+      "Konsistenz-Check inaktiv: Mapping konnte nicht geladen werden.";
+  }
+
+  // Multi-Entity-Picker aufsetzen, bevor die Liste gezogen wird — sonst geht
+  // der erste GET ohne X-Entity-Id raus und zeigt bei Multi-Entity-Tenants
+  // einen leeren (flachen) Pfad.
+  initSusaEntityPicker();
+  // SuSa-Liste unabhängig vom Mapping-Card laden — der User soll auch
+  // Uploads sehen können, wenn /pexcom/api/data mal nicht antwortet.
+  refreshSusaList().catch(() => {/* refreshSusaList rendert eigenen Fehler */});
+
+  // Build-Status-Polling starten (auch unabhängig vom Mapping-Init).
+  pollBuildStatus();
+})();
+</script>
+
+</body>
+</html>

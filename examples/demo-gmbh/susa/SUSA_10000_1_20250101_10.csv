@@ -1,0 +1,27 @@
+Summen- und Saldenliste für Oktober 2025
+"Demo GmbH";10000;1;31.01.2026 09:00 Uhr
+
+Konten:;Wirtschaftsjahr:;Zeitraum:;Währung:;Nullsalden:
+Sachkonten, Debitoren, Kreditoren;01.01.2025;Oktober 2025;EUR;Alle Konten
+
+Konto;Kontobezeichnung;EB-Wert Soll;EB-Wert Haben;Oktober Soll;Oktober Haben;Januar - Oktober Soll;Januar - Oktober Haben;Saldo per Oktober Soll;Saldo per Oktober Haben
+"420";"Technische Anlagen und Maschinen";60.000,00;;;1.000,00;24.000,00;10.000,00;74.000,00;
+"700";"Verbindlichkeiten gegenüber Kreditinstituten";;110.000,00;2.000,00;;20.000,00;;;90.000,00
+"800";"Gezeichnetes Kapital";;200.000,00;;;;;;200.000,00
+"1200";"Bank";250.000,00;;145.827,40;127.432,40;1.119.541,80;1.156.131,80;213.410,00;
+"1400";"Forderungen aus Lieferungen und Leistungen";;;148.750,00;140.420,00;1.220.940,00;1.072.190,00;148.750,00;
+"1576";"Abziehbare Vorsteuer 19 %";;;5.795,00;5.407,40;53.146,80;47.351,80;5.795,00;
+"1600";"Verbindlichkeiten aus Lieferungen und Leistungen";;;30.892,40;32.725,00;235.881,80;268.606,80;;32.725,00
+"1776";"Umsatzsteuer 19 %";;;22.420,00;23.750,00;171.190,00;194.940,00;;23.750,00
+"2110";"Zinsaufwendungen für kurzfristige Verbindlichkeiten";;;450,00;;4.500,00;;4.500,00;
+"3400";"Wareneingang 19 % Vorsteuer";;;27.500,00;;225.720,00;;225.720,00;
+"4120";"Gehälter";;;48.500,00;;464.000,00;;464.000,00;
+"4130";"Gesetzliche soziale Aufwendungen";;;9.700,00;;92.800,00;;92.800,00;
+"4210";"Miete";;;6.000,00;;60.000,00;;60.000,00;
+"4600";"Werbekosten";;;3.000,00;;30.000,00;;30.000,00;
+"4670";"Reisekosten Unternehmer";;;1.200,00;;12.000,00;;12.000,00;
+"4830";"Abschreibungen auf Sachanlagen";;;1.000,00;;10.000,00;;10.000,00;
+"4950";"Rechts- und Beratungskosten";;;;;4.500,00;;4.500,00;
+"4955";"Buchführungskosten";;;900,00;;9.000,00;;9.000,00;
+"4964";"Aufwendungen für Software und Lizenzen";;;1.800,00;;18.000,00;;18.000,00;
+"8400";"Erlöse 19 % USt";;;;125.000,00;;1.026.000,00;;1.026.000,00

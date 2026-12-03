@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openreporting"
+version = "0.1.0"
+description = "DATEV-SuSa → Management-Reporting (GuV, Bilanz, Cashflow, Konsolidierung)"
+requires-python = ">=3.12"
+readme = "README.md"
+license = "AGPL-3.0-only"
+authors = [{ name = "Lars Hoffmann" }]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "pyyaml>=6.0",
+    "openpyxl>=3.1",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+s3 = ["boto3>=1.34"]
+# SDK 2.0 hat mcp.server.fastmcp entfernt, daher <2.
+mcp = ["mcp[cli]>=1.2.0,<2", "httpx>=0.27", "pydantic>=2.5"]
+dev = ["pytest>=7.0", "ruff>=0.6", "httpx>=0.27", "boto3>=1.34", "moto[s3]>=5", "mcp[cli]>=1.2.0,<2", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+openreporting-build = "scripts.build_all_tenants:main"
+
+[tool.setuptools.packages.find]
+include = ["pipeline*", "scripts*", "reporting_api*", "asset_storage*", "mcp_server*", "reporting_store*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,14 @@
+[Unit]
+Description=reporting — periodischer Worker-Trigger
+Documentation=https://github.com/laho77muc/openreporting
+
+[Timer]
+# Alle 15 Minuten. Bei Bedarf auf OnCalendar=hourly o.ä. umstellen.
+OnBootSec=5min
+OnUnitActiveSec=15min
+# Verpasste Runs nachholen (z.B. nach Host-Reboot).
+Persistent=true
+Unit=reporting-trigger.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,27 @@
+Summen- und Saldenliste für Mai 2025
+"Demo GmbH";10000;1;31.01.2026 09:00 Uhr
+
+Konten:;Wirtschaftsjahr:;Zeitraum:;Währung:;Nullsalden:
+Sachkonten, Debitoren, Kreditoren;01.01.2025;Mai 2025;EUR;Alle Konten
+
+Konto;Kontobezeichnung;EB-Wert Soll;EB-Wert Haben;Mai Soll;Mai Haben;Januar - Mai Soll;Januar - Mai Haben;Saldo per Mai Soll;Saldo per Mai Haben
+"420";"Technische Anlagen und Maschinen";60.000,00;;;1.000,00;;5.000,00;55.000,00;
+"700";"Verbindlichkeiten gegenüber Kreditinstituten";;110.000,00;2.000,00;;10.000,00;;;100.000,00
+"800";"Gezeichnetes Kapital";;200.000,00;;;;;;200.000,00
+"1200";"Bank";250.000,00;;122.518,20;115.243,20;458.046,00;518.861,00;189.185,00;
+"1400";"Forderungen aus Lieferungen und Leistungen";;;120.190,00;117.810,00;560.490,00;440.300,00;120.190,00;
+"1576";"Abziehbare Vorsteuer 19 %";;;4.886,80;4.708,20;22.632,80;17.746,00;4.886,80;
+"1600";"Verbindlichkeiten aus Lieferungen und Leistungen";;;25.918,20;26.441,80;96.866,00;123.307,80;;26.441,80
+"1776";"Umsatzsteuer 19 %";;;18.810,00;19.190,00;70.300,00;89.490,00;;19.190,00
+"2110";"Zinsaufwendungen für kurzfristige Verbindlichkeiten";;;450,00;;2.250,00;;2.250,00;
+"3400";"Wareneingang 19 % Vorsteuer";;;22.220,00;;103.620,00;;103.620,00;
+"4120";"Gehälter";;;45.000,00;;225.000,00;;225.000,00;
+"4130";"Gesetzliche soziale Aufwendungen";;;9.000,00;;45.000,00;;45.000,00;
+"4210";"Miete";;;6.000,00;;30.000,00;;30.000,00;
+"4600";"Werbekosten";;;3.500,00;;15.500,00;;15.500,00;
+"4670";"Reisekosten Unternehmer";;;1.200,00;;6.000,00;;6.000,00;
+"4830";"Abschreibungen auf Sachanlagen";;;1.000,00;;5.000,00;;5.000,00;
+"4950";"Rechts- und Beratungskosten";;;;;1.500,00;;1.500,00;
+"4955";"Buchführungskosten";;;900,00;;4.500,00;;4.500,00;
+"4964";"Aufwendungen für Software und Lizenzen";;;1.800,00;;9.000,00;;9.000,00;
+"8400";"Erlöse 19 % USt";;;;101.000,00;;471.000,00;;471.000,00

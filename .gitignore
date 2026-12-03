@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.DS_Store
+
+# Mandantendaten und Build-Ausgaben gehören nie ins Repo
+/data/
+/_out/
+/tenants/
+*.csv
+staff.json
+drivers.json
+reporting_overrides.json
+scope.db
+
+# Ausnahme: synthetische Beispiel-Mandanten
+!examples/**/*.csv
+*.egg-info/

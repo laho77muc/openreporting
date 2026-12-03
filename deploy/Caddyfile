@@ -1,0 +1,17 @@
+# Selbsthosting: ein Mandant, keine Anmeldung. Nur an 127.0.0.1 binden
+# oder einen Proxy mit Anmeldung davorsetzen — die API vertraut den
+# Headern, die dieser Server setzt.
+:8080 {
+	handle /reporting/api/* {
+		uri strip_prefix /reporting
+		reverse_proxy api:8000 {
+			# Mandant kommt nur von hier, nie vom Browser
+			header_up X-Tenant-Id {$OPENREPORTING_TENANT:demo-gmbh}
+			header_up -Remote-User
+		}
+	}
+	handle {
+		root * /srv/{$OPENREPORTING_SITE:demo}
+		file_server
+	}
+}

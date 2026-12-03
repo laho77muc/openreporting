@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Financial Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #011a27;
+  --navy-light: color-mix(in srgb, var(--navy) 80%, white 20%);
+  --orange: #fc5424;
+  --bg: #f6f6f6;
+  --card-bg: #ffffff;
+  --border: #e0e0e0;
+  --text: #222222;
+  --text-muted: #777777;
+  --green: #2e7d32;
+  --red: #c62828;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Titillium Web', 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.4; }
+
+.header { background: var(--navy); color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+.header h1 span { color: var(--orange); }
+.header-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.year-tabs { display: flex; gap: 0; }
+.year-tab { padding: 6px 16px; background: var(--navy-light); color: #aaa; border: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; transition: all 0.2s; }
+.year-tab:first-child { border-radius: 4px 0 0 4px; }
+.year-tab:last-child { border-radius: 0 4px 4px 0; }
+.year-tab.active { background: var(--orange); color: white; }
+.year-tab:hover:not(.active) { background: #153550; color: white; }
+
+.toggle-btn { padding: 6px 12px; background: var(--navy-light); color: #aaa; border: 1px solid #334; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+.toggle-btn.active { background: var(--orange); color: white; border-color: var(--orange); }
+
+.entity-nav { background: var(--navy); color: #cbd5e1; padding: 8px 24px; display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; }
+.entity-nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8; margin-right: 4px; }
+.entity-pill { display: inline-block; padding: 4px 12px; font-size: 12px; font-weight: 600; border-radius: 14px; text-decoration: none; color: #cbd5e1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); transition: all 0.15s; }
+.entity-pill:hover:not(.active) { background: rgba(255,255,255,0.14); color: white; }
+.entity-pill.active { background: var(--orange); color: white; border-color: var(--orange); cursor: default; }
+
+.variant-banner { background: #fef3c7; color: #713f12; padding: 10px 24px; font-size: 13px; border-bottom: 2px solid #f59e0b; }
+.variant-banner strong { font-weight: 700; }
+.variant-banner a { color: #713f12; text-decoration: underline; }
+@media print { .variant-banner { background: none; border-bottom: 2px solid #000; } }
+
+.container { max-width: 1600px; margin: 0 auto; padding: 16px 24px; }
+
+.footer { max-width: 1600px; margin: 24px auto 0; padding: 14px 24px 20px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.footer a.admin-link { color: var(--orange); text-decoration: none; font-weight: 600; padding: 6px 14px; border: 1px solid var(--orange); border-radius: 4px; transition: background 0.15s, color 0.15s; }
+.footer a.admin-link:hover { background: var(--orange); color: white; }
+.footer .build-meta { color: var(--text-muted); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.kpi-card { background: var(--card-bg); border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid var(--orange); }
+.kpi-card .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.kpi-card .value { font-size: 22px; font-weight: 700; color: var(--navy); }
+.kpi-card .sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.table-wrap { background: var(--card-bg); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow-x: auto; margin-bottom: 20px; }
+.table-title { padding: 12px 16px; font-size: 15px; font-weight: 700; color: var(--navy); border-bottom: 2px solid var(--orange); cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; }
+.table-title .toggle { color: var(--text-muted); font-size: 14px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+/* Einheitliche Spaltenbreiten für GuV / CF / BS, damit die Monats-Spalten
+   über alle drei Tabellen exakt untereinander stehen. Das colgroup wird in
+   makeColgroup() pro Tabelle generiert. table-layout:fixed bindet die
+   col-Widths verbindlich; min-width auf der Tabelle erlaubt horizontales
+   Scrollen, wenn der Viewport zu schmal ist. */
+#guvTable, #cfTable, #bsTable { table-layout: fixed; min-width: 1100px; }
+#guvTable col.col-label, #cfTable col.col-label, #bsTable col.col-label { width: 220px; }
+#guvTable col.col-month, #cfTable col.col-month, #bsTable col.col-month { width: 78px; }
+#guvTable col.col-month.yoy, #cfTable col.col-month.yoy, #bsTable col.col-month.yoy { width: 64px; }
+#guvTable col.col-ytd, #cfTable col.col-ytd, #bsTable col.col-ytd { width: 95px; }
+#guvTable col.col-ytd.yoy, #cfTable col.col-ytd.yoy, #bsTable col.col-ytd.yoy { width: 78px; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+th { background: var(--navy); color: white; font-weight: 600; position: sticky; top: 0; z-index: 2; font-size: 11px; }
+th.yoy { background: #1a3a50; font-style: italic; }
+/* Label-Spalte darf umbrechen: die Bezeichnungen kommen aus tenant.json und
+   können beliebig lang sein (z. B. "Herstellungskosten des Umsatzes" plus
+   Anteils-Angabe). Mit dem globalen nowrap liefen sie über die erste
+   Datenspalte und überdeckten Zahlen — die Spalte ist sticky, überstehender
+   Text wird also nicht abgeschnitten, sondern gemalt. */
+td:first-child, th:first-child { text-align: left; position: sticky; left: 0; background: inherit; z-index: 1; min-width: 220px; font-weight: 500; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+th:first-child { z-index: 3; }
+
+tr.section-header td { background: #eef2f5; font-weight: 700; color: var(--navy); font-size: 12px; border-bottom: 2px solid var(--border); padding-top: 10px; }
+/* UKV-Sections tragen jetzt Summenwerte: Kosten-Σ groß in rot darstellen,
+   Plan-Sub darunter wie normale Zeilen — identische Optik zu Umsatzerlöse/etc. */
+tr.section-header td:first-child { text-transform: uppercase; letter-spacing: 0.3px; }
+tr.section-header.collapsible { background: #eef2f5; }
+tr.section-header.collapsible td { color: var(--navy); }
+tr.subtotal td { font-weight: 700; border-top: 2px solid var(--navy); border-bottom: 2px solid var(--navy); background: #f8f9fa; }
+tr.highlight td { font-weight: 700; background: #fff3e0; border-top: 2px solid var(--orange); border-bottom: 2px solid var(--orange); color: var(--navy); }
+tr.sub-row td { padding-left: 24px; font-size: 11px; color: var(--text-muted); }
+tr.sub-row td:first-child { font-style: italic; }
+tr.ilv-row td:first-child { font-style: italic; color: var(--text-muted); padding-left: 32px; }
+tr.ilv-row td:first-child::before { content: '↪ '; color: #aaa; font-size: 10px; }
+tr.ilv-row td { font-size: 11px; color: var(--text-muted); }
+tr.collapsible { cursor: pointer; }
+tr.child-row { display: none; }
+.muted { color: var(--text-muted); font-size: 11px; font-weight: 400; }
+tr.child-row.visible { display: table-row; }
+tr.margin-row td { font-size: 11px; color: var(--text-muted); font-style: italic; }
+
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+.zero { color: #ccc; }
+
+.plan-sub { display: none; font-size: 10px; line-height: 1.3; margin-top: 1px; }
+body.show-plan .plan-sub { display: block; }
+.plan-val { color: #9ca3af; }
+.plan-delta { margin-left: 3px; }
+.plan-delta.plan-pos { color: #15803d; }
+.plan-delta.plan-neg { color: #dc2626; }
+.plan-delta.plan-neu { color: #9ca3af; }
+
+/* Forecast-Monate: Diagonalstreifen + kursiv */
+th[data-forecast="true"], td[data-forecast="true"] {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0, transparent 5px,
+    rgba(252, 84, 36, 0.08) 5px, rgba(252, 84, 36, 0.08) 10px
+  );
+  font-style: italic;
+}
+th[data-forecast="true"] {
+  background-color: var(--navy);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0, transparent 5px,
+    rgba(252, 84, 36, 0.25) 5px, rgba(252, 84, 36, 0.25) 10px
+  );
+}
+/* Forecast-Toggle AUS: Spalten bleiben sichtbar, Zellen werden visuell geleert
+   (Header mit Monatslabel bleibt ebenfalls sichtbar, damit die Achse erhalten bleibt). */
+body.hide-forecast td[data-forecast="true"] {
+  color: transparent !important;
+  background-image: none;
+}
+body.hide-forecast td[data-forecast="true"] * {
+  color: transparent !important;
+}
+td.yoy, th.yoy { background: #f0f4f8; font-style: italic; font-size: 11px; color: var(--text-muted); }
+td.yoy .pos { color: #558b2f; }
+td.yoy .neg { color: #d84315; }
+
+/* YTD/FC/FY-Spalte: dezente Hintergrundtönung, damit das Jahres-Aggregat
+   vom Monatsband visuell absetzt. Der Header trägt die Klasse direkt; die
+   Daten-TDs kommen über Positions-Selektoren (letzte Spalte ohne YoY,
+   letzte zwei mit YoY) dran. YoY-Spalte hat bereits ein eigenes Styling —
+   ihre YTD-Variante hebt sich durch die kombinierte Tönung ab. */
+th.ytd-col { background: #fff4e5; }
+th.yoy.ytd-col { background: #e8e4d0; }
+#guvTable tbody td:last-child,
+#cfTable  tbody td:last-child,
+#bsTable  tbody td:last-child { background: #fff9ef; }
+body.show-yoy #guvTable tbody td:nth-last-child(-n+2):not(.yoy),
+body.show-yoy #cfTable  tbody td:nth-last-child(-n+2):not(.yoy),
+body.show-yoy #bsTable  tbody td:nth-last-child(-n+2):not(.yoy) { background: #fff9ef; }
+body.show-yoy #guvTable tbody td.yoy:last-child,
+body.show-yoy #cfTable  tbody td.yoy:last-child,
+body.show-yoy #bsTable  tbody td.yoy:last-child { background: #ece7d4; }
+
+.section-toggle { cursor: pointer; }
+.section-toggle::before { content: '▾ '; font-size: 10px; color: var(--text-muted); }
+.section-toggle.collapsed::before { content: '▸ '; }
+
+@media (max-width: 768px) {
+  .header { padding: 12px 16px; }
+  .container { padding: 12px 16px; }
+  .kpi-card .value { font-size: 18px; }
+  td:first-child, th:first-child { min-width: 160px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 id="companyTitle">Financial Dashboard</h1>
+  <div class="header-controls">
+    <div class="year-tabs" id="yearTabs"></div>
+    <button class="toggle-btn" id="gkvUkvToggle" onclick="toggleGkvUkv()">UKV</button>
+    <button class="toggle-btn" id="revTypeToggle" onclick="toggleRevenueByType()">Umsatzarten</button>
+    <button class="toggle-btn" id="yoyToggle" onclick="toggleYoY()">VJ-Vergleich</button>
+    <button class="toggle-btn" id="planToggle" onclick="togglePlan()">Plan/IST</button>
+    <button class="toggle-btn" id="forecastToggle" onclick="toggleForecast()">Forecast</button>
+  </div>
+</div>
+<div id="variantBanner" hidden></div>
+<div id="entityNav" hidden></div>
+
+<div class="container">
+  <div class="table-wrap">
+    <div class="table-title" onclick="toggleSection('guv')">
+      <span id="guvTitle">Gewinn- und Verlustrechnung (GKV)</span>
+      <span class="toggle" id="guvToggle">▾</span>
+    </div>
+    <div id="guvSection"><table id="guvTable"></table></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-title" onclick="toggleSection('cf')">
+      Indirekter Cashflow
+      <span class="toggle" id="cfToggle">▾</span>
+    </div>
+    <div id="cfSection"><table id="cfTable"></table></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-title" onclick="toggleSection('bs')">
+      Bilanzübersicht (Endbestände)
+      <span class="toggle" id="bsToggle">▾</span>
+    </div>
+    <div id="bsSection"><table id="bsTable"></table></div>
+  </div>
+</div>
+
+
+<footer class="footer">
+  <div class="build-meta" id="buildMeta"></div>
+  <div><a class="admin-link" href="../admin/">Admin-Panel →</a></div>
+</footer>
+<script>
+// Lädt die Zahlen der Gesellschaft und startet app.js. Quellen, in dieser
+// Reihenfolge: bereits vorgegebene Daten (Export, Tests), die Reporting-API
+// (/…/reporting/api/dashboard/<Gesellschaft>), dashboard.json im selben
+// Verzeichnis (Vorschau-Builds, Hosting ohne API).
+(function () {
+  // …/reporting/<E> ohne Schrägstrich: relative Pfade (app.js, favicon,
+  // dashboard.json) zeigten sonst eine Ebene zu hoch.
+  const path = location.pathname;
+  if (/^https?:$/.test(location.protocol) && !path.endsWith('/') && !/\.html?$/.test(path)) {
+    location.replace(path + '/' + location.search + location.hash);
+    return;
+  }
+  if (window.__OPENREPORTING_PAYLOAD__) {
+    document.write('<script src="app.js"><\/script>');
+    return;
+  }
+  function start(payload) {
+    window.__OPENREPORTING_PAYLOAD__ = payload;
+    const s = document.createElement('script');
+    s.src = 'app.js';
+    document.body.appendChild(s);
+  }
+  function fail(msg) {
+    const box = document.querySelector('.container') || document.body;
+    box.insertAdjacentHTML('afterbegin',
+      '<div class="table-wrap" style="padding:16px">Daten konnten nicht geladen werden: ' +
+      String(msg).replace(/[<>&]/g, '') + '</div>');
+  }
+  const json = r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+  const parts = location.pathname.split('/').filter(Boolean);
+  const i = parts.lastIndexOf('reporting');
+  const entity = i >= 0 ? parts[i + 1] : null;
+  const preview = i >= 0 && (parts[i + 2] || '').startsWith('_');
+  const local = () => fetch('dashboard.json', {cache: 'no-cache'}).then(json);
+  const viaApi = entity && !preview
+    ? fetch('/' + parts.slice(0, i + 1).join('/') + '/api/dashboard/' + encodeURIComponent(entity),
+            {cache: 'no-cache', credentials: 'same-origin'}).then(json).catch(local)
+    : local();
+  viaApi.then(start).catch(e => fail(e.message || e));
+})();
+</script>
+</body>
+</html>

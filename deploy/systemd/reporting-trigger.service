@@ -1,0 +1,22 @@
+[Unit]
+Description=reporting — periodischer HTTP-Trigger an reporting-pipeline-worker
+Documentation=https://github.com/laho77muc/openreporting
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Triggert den Multi-Tenant-Build im Backend/reporting-pipeline-Worker.
+# Vor Session E gab es hier `docker compose run --rm reporting-worker` —
+# ein One-Shot-Container, der einmal lief und sich beendete. Seit Session E
+# läuft der Worker permanent als HTTP-Service (POST /trigger), und der
+# Timer schickt nur noch eine schlanke HTTP-Anfrage.
+ExecStart=/usr/bin/curl -fsS -XPOST \
+    -H 'Content-Type: application/json' \
+    -d '{"source":"systemd-timer"}' \
+    http://localhost:8001/trigger
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

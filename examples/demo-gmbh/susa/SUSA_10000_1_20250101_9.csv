@@ -1,0 +1,27 @@
+Summen- und Saldenliste für September 2025
+"Demo GmbH";10000;1;31.01.2026 09:00 Uhr
+
+Konten:;Wirtschaftsjahr:;Zeitraum:;Währung:;Nullsalden:
+Sachkonten, Debitoren, Kreditoren;01.01.2025;September 2025;EUR;Alle Konten
+
+Konto;Kontobezeichnung;EB-Wert Soll;EB-Wert Haben;September Soll;September Haben;Januar - September Soll;Januar - September Haben;Saldo per September Soll;Saldo per September Haben
+"420";"Technische Anlagen und Maschinen";60.000,00;;;1.000,00;24.000,00;9.000,00;75.000,00;
+"700";"Verbindlichkeiten gegenüber Kreditinstituten";;110.000,00;2.000,00;;18.000,00;;;92.000,00
+"800";"Gezeichnetes Kapital";;200.000,00;;;;;;200.000,00
+"1200";"Bank";250.000,00;;133.699,40;123.819,40;973.714,40;1.028.699,40;195.015,00;
+"1400";"Forderungen aus Lieferungen und Leistungen";;;140.420,00;128.520,00;1.072.190,00;931.770,00;140.420,00;
+"1576";"Abziehbare Vorsteuer 19 %";;;5.407,40;5.179,40;47.351,80;41.944,40;5.407,40;
+"1600";"Verbindlichkeiten aus Lieferungen und Leistungen";;;28.274,40;30.892,40;204.989,40;235.881,80;;30.892,40
+"1776";"Umsatzsteuer 19 %";;;20.520,00;22.420,00;148.770,00;171.190,00;;22.420,00
+"2110";"Zinsaufwendungen für kurzfristige Verbindlichkeiten";;;450,00;;4.050,00;;4.050,00;
+"3400";"Wareneingang 19 % Vorsteuer";;;25.960,00;;198.220,00;;198.220,00;
+"4120";"Gehälter";;;48.500,00;;415.500,00;;415.500,00;
+"4130";"Gesetzliche soziale Aufwendungen";;;9.700,00;;83.100,00;;83.100,00;
+"4210";"Miete";;;6.000,00;;54.000,00;;54.000,00;
+"4600";"Werbekosten";;;2.500,00;;27.000,00;;27.000,00;
+"4670";"Reisekosten Unternehmer";;;1.200,00;;10.800,00;;10.800,00;
+"4830";"Abschreibungen auf Sachanlagen";;;1.000,00;;9.000,00;;9.000,00;
+"4950";"Rechts- und Beratungskosten";;;1.500,00;;4.500,00;;4.500,00;
+"4955";"Buchführungskosten";;;900,00;;8.100,00;;8.100,00;
+"4964";"Aufwendungen für Software und Lizenzen";;;1.800,00;;16.200,00;;16.200,00;
+"8400";"Erlöse 19 % USt";;;;118.000,00;;901.000,00;;901.000,00

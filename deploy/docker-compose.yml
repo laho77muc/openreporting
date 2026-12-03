@@ -1,0 +1,77 @@
+# OpenReporting selbst hosten — Worker, Admin-API und Webserver.
+#
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#   → http://localhost:8080/reporting/         Dashboard der Demo GmbH
+#   → http://localhost:8080/reporting/admin/   Admin: Mapping, SuSa-Upload, Build
+#
+# Beim ersten Start werden die Mandanten aus OPENREPORTING_TENANTS (Standard:
+# examples/) in das Volume `tenants` kopiert; Uploads landen dort, nicht im
+# Repo. Eigener Mandant:
+#
+#   OPENREPORTING_TENANTS=/pfad/zu/mandanten OPENREPORTING_TENANT=<tenant_id> \
+#   OPENREPORTING_SITE=<srv_name> docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Ohne Anmeldung: Der Webserver lauscht nur auf 127.0.0.1. Für den Betrieb im
+# Netz einen Proxy mit Anmeldung davorsetzen (siehe docs/betrieb.md).
+
+services:
+  seed:
+    image: alpine:3.20
+    command: sh -c '[ -e /data/.seeded ] || (cp -r /source/. /data/ && touch /data/.seeded)'
+    volumes:
+      - ${OPENREPORTING_TENANTS:-../examples}:/source:ro
+      - tenants:/data
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      REPORTING_STATUS_PATH: /state/build_status.json
+    volumes:
+      - tenants:/data
+      - output:/srv
+      - pipeline:/app/data
+      - state:/state
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    environment:
+      REPORTING_WORKER_URL: http://worker:8001
+    volumes:
+      - tenants:/data
+      - pipeline:/pipeline-output:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: caddy:2.8-alpine
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment:
+      OPENREPORTING_SITE: ${OPENREPORTING_SITE:-demo}
+      OPENREPORTING_TENANT: ${OPENREPORTING_TENANT:-demo-gmbh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - output:/srv:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - worker
+      - api
+    restart: unless-stopped
+
+volumes:
+  tenants:
+  output:
+  pipeline:
+  state:

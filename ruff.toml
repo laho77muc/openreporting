@@ -1,0 +1,18 @@
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "_out", "data"]
+
+[lint]
+select = ["E", "F", "I"]
+ignore = [
+    "E501",  # line-too-long — der Formatter regelt das
+    "E402",  # module-level import not at top — pipeline.run macht einen Prescan
+    "E741",  # ambiguous variable name — kommt im Bestandscode vor
+]
+
+[lint.per-file-ignores]
+"**/__init__.py" = ["F401"]  # Re-Exports
+
+[format]
+quote-style = "double"
+indent-style = "space"

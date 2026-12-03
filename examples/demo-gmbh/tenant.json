@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "tenant_id": "demo-gmbh",
+  "company_name": "Demo GmbH",
+  "deploy": {
+    "srv_name": "demo"
+  },
+  "locale": "de-DE",
+  "currency": "EUR",
+  "chart_of_accounts": "SKR03",
+  "fiscal_year_start_month": 1,
+  "dashboard_mode": "generic",
+  "branding": {
+    "primary_color": "#2F6FEB",
+    "secondary_color": "#37474F"
+  },
+  "features": {
+    "multi_entity": false,
+    "consolidation": false,
+    "ilv": false,
+    "ukv": false,
+    "ukv_buckets": false,
+    "proforma": false,
+    "plan_comparison": false,
+    "forecast": false
+  },
+  "entities": [
+    {
+      "id": "DEMO",
+      "name": "Demo GmbH",
+      "role": "operating",
+      "parent_id": null
+    }
+  ],
+  "cost_centers": [],
+  "parameters": {
+    "tax_rate": 0.3
+  },
+  "guv_positions": [
+    {
+      "id": "umsatzerloese",
+      "name": "Umsatzerlöse",
+      "category": "revenue",
+      "accounts": [
+        "8000-8599"
+      ],
+      "sign": "credit"
+    },
+    {
+      "id": "sonstBetrieblich",
+      "name": "Sonstige betriebliche Erträge",
+      "category": "other_income",
+      "accounts": [
+        "8600-8999"
+      ],
+      "sign": "credit"
+    },
+    {
+      "id": "materialaufwand",
+      "name": "Materialaufwand",
+      "category": "cogs",
+      "accounts": [
+        "3000-3899"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "personalkosten",
+      "name": "Personalkosten",
+      "category": "personnel",
+      "accounts": [
+        "4100-4199"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "abschreibungen",
+      "name": "Abschreibungen",
+      "category": "opex",
+      "accounts": [
+        "4820-4870"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "raumkosten",
+      "name": "Raumkosten",
+      "category": "opex",
+      "accounts": [
+        "4200-4299"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "werbekosten",
+      "name": "Werbekosten",
+      "category": "opex",
+      "accounts": [
+        "4600-4659"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "reisekosten",
+      "name": "Reisekosten",
+      "category": "opex",
+      "accounts": [
+        "4660-4699"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "itLizenzen",
+      "name": "IT & Lizenzen",
+      "category": "opex",
+      "accounts": [
+        "4964"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "beratungskosten",
+      "name": "Beratungskosten",
+      "category": "opex",
+      "accounts": [
+        "4950-4953"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "buchfuehrungskosten",
+      "name": "Buchführungskosten",
+      "category": "opex",
+      "accounts": [
+        "4955-4959"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "sonstigeAufwand",
+      "name": "Sonstige betriebliche Aufwendungen",
+      "category": "opex",
+      "accounts": [
+        "4300-4599",
+        "4700-4819",
+        "4871-4949",
+        "4954",
+        "4960-4963",
+        "4965-4999"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "finanzergebnis",
+      "name": "Finanzergebnis",
+      "category": "financial",
+      "accounts": [
+        "2100-2199",
+        "7000-7999"
+      ],
+      "sign": "debit"
+    }
+  ],
+  "balance_sheet_positions": [
+    {
+      "id": "kasse",
+      "name": "Bankguthaben",
+      "side": "aktiva",
+      "group": "liquid",
+      "accounts": [
+        "1000-1299"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "fordLL",
+      "name": "Forderungen aus L+L",
+      "side": "aktiva",
+      "group": "receivables",
+      "accounts": [
+        "1400-1419"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "anlage",
+      "name": "Anlagevermögen",
+      "side": "aktiva",
+      "group": "fixed",
+      "accounts": [
+        "1-699"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "vorsteuer",
+      "name": "Vorsteuer",
+      "side": "aktiva",
+      "group": "other",
+      "accounts": [
+        "1539-1589"
+      ],
+      "sign": "debit"
+    },
+    {
+      "id": "eigenkapital",
+      "name": "Eigenkapital",
+      "side": "passiva",
+      "group": "equity",
+      "accounts": [
+        "800-899"
+      ],
+      "sign": "credit"
+    },
+    {
+      "id": "verbLL",
+      "name": "Verbindlichkeiten aus L+L",
+      "side": "passiva",
+      "group": "liabilities",
+      "accounts": [
+        "1600-1699"
+      ],
+      "sign": "credit"
+    },
+    {
+      "id": "darlehen",
+      "name": "Bankdarlehen",
+      "side": "passiva",
+      "group": "liabilities",
+      "accounts": [
+        "700-799"
+      ],
+      "sign": "credit"
+    },
+    {
+      "id": "ust",
+      "name": "Umsatzsteuer",
+      "side": "passiva",
+      "group": "other",
+      "accounts": [
+        "1771-1799"
+      ],
+      "sign": "credit"
+    }
+  ]
+}
